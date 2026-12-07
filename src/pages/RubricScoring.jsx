@@ -15,8 +15,9 @@ import {
 import { db } from "../firebase";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnTeal, inputStyle } from "../theme";
 import { LEVEL_LABEL, DEFAULT_LATE_DAYS, lateText, levelFromLateDays, rubricPoints } from "../rubricUtils";
+import { roundScore, formatScore } from "../utils";
 
-const round2 = (n) => Math.round(n * 100) / 100;
+
 const newId = () => "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const SHOWN_LEVELS = [1, 2, 3, 4];
 const EMPTY_ROW = { levels: {}, daysLate: "" };
@@ -181,7 +182,7 @@ export default function RubricScoring() {
         sum += rubricPoints((maxScore * c.weight) / 100, l);
       }
     });
-    return { filled, complete: criteria.length > 0 && filled === criteria.length, total: round2(sum) };
+        return { filled, complete: criteria.length > 0 && filled === criteria.length, total: roundScore(sum, maxScore) };
   };
 
   const patchRow = (id, fn) => {
@@ -465,7 +466,7 @@ export default function RubricScoring() {
         ))}
         <td style={{ ...cell, fontWeight: 700, whiteSpace: "nowrap" }}>
           {info.complete ? (
-            `${info.total} / ${maxScore}`
+            `${formatScore(info.total)} / ${maxScore}`
           ) : info.filled > 0 ? (
             <span style={{ color: theme.danger, fontWeight: 400, fontSize: 13 }}>ยังไม่ครบ</span>
           ) : (

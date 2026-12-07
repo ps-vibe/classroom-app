@@ -5,12 +5,13 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { fmtDate, fmtDateTime } from "../dateUtils";
+import { roundHalf } from "../utils";
 
 const SUBS = ["itemAnalysis", "itemScores", "rubric"];
 const round1 = (n) => Math.round(n * 10) / 10;
 const round2 = (n) => Math.round(n * 100) / 100;
 const todayStr = () => {
-  const d = new Date();
+const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 const safeFile = (s) => String(s || "ห้อง").replace(/[\\/:*?"<>|]/g, "_");
@@ -158,9 +159,13 @@ function buildWorkbook(data) {
       asg.forEach((a) => {
         const sc = scoreMap[`${a.id}_${st.id}`];
         const v = sc?.score ?? "";
-        row[headers[a.id]] = v;
-        if (v !== "") sum += Number(v);
-        if (hasRetake[a.id]) row[`${headers[a.id]} - ซ่อม`] = sc?.retakeScore ?? "";
+        const shown = v === "" ? "" : roundHalf(v);
+        row[headers[a.id]] = shown;
+        if (shown !== "") sum += shown;
+        if (hasRetake[a.id]) {
+          const rt = sc?.retakeScore ?? "";
+          row[`${headers[a.id]} - ซ่อม`] = rt === "" ? "" : roundHalf(rt);
+        }
       });
       row["รวม (ไม่รวมคะแนนซ่อม)"] = round2(sum);
       row["เต็มรวม"] = totalMax;

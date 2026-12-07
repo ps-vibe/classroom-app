@@ -9,7 +9,7 @@ const norm = (s) =>
     .replace(/[−–]/g, "-")
     .replace(/[$\s]/g, "");
 const same = (a, b) => Math.round(Number(a) * 100) === Math.round(Number(b) * 100);
-const round2 = (n) => Math.round(n * 100) / 100;
+const roundHalf = (n) => Math.round(Number(n) * 2 + 1e-9) / 2;
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return reply(res, 405, { message: "method not allowed" });
@@ -60,7 +60,8 @@ export default async function handler(req, res) {
     }
 
     // ปรับเป็นสัดส่วนของคะแนนเต็มใบงาน
-    const retakeScore = totalScore > 0 ? round2((earned / totalScore) * Number(att.maxScore)) : 0;
+    const maxScore = Number(att.maxScore) || 0;
+    const retakeScore = totalScore > 0 ? Math.min(roundHalf((earned / totalScore) * maxScore), maxScore) : 0;
 
     const scoreSaved = await updateDoc(
       token,
@@ -78,7 +79,7 @@ export default async function handler(req, res) {
       retakeScore,
       scoreSaved,
     });
-    return reply(res, 200, { earned, totalScore, correct, count: set.items.length });
+    return reply(res, 200, { earned, totalScore, correct, count: set.items.length, retakeScore, maxScore });
   } catch (err) {
     console.error("retakeSubmit error", err);
     return reply(res, 500, { message: "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง" });

@@ -15,6 +15,7 @@ import { db } from "../firebase";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, btnTeal, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
+import { roundHalf, roundScore, formatScore } from "../utils";
 
 const emptyRow = { score: "", retake: "" };
 
@@ -57,8 +58,8 @@ export default function ScoreEntry() {
         scSnap.docs.forEach((d) => {
           const v = d.data();
           initial[v.studentCode] = {
-            score: v.score ?? "",
-            retake: v.retakeScore ?? "",
+            score: roundScore(r.score, max),
+            retakeScore: roundScore(r.retake, max),
           };
         });
         setRows(initial);
@@ -137,14 +138,15 @@ export default function ScoreEntry() {
       )
     )
       return;
-    setRows((prev) => {
-      const next = { ...prev };
-      codes.forEach((code) => {
-        const v = String(itemTotals[code]);
+     setRows((prev) => {
+        const next = { ...prev };
+        codes.forEach((code) => {
+        const v = String(roundHalf(itemTotals[code]));
         next[code] = { ...next[code], score: v, retake: belowHalf(v) ? next[code].retake : "" };
       });
       return next;
     });
+
     setDirty((prev) => {
       const s = new Set(prev);
       codes.forEach((c) => s.add(c));
@@ -190,8 +192,8 @@ export default function ScoreEntry() {
                 assignmentId,
                 subjectId,
                 studentCode: code,
-                score: r.score === "" ? null : Number(r.score),
-                retakeScore: r.retake === "" ? null : Number(r.retake),
+                score: r.score === "" ? null : roundHalf(r.score),
+                retakeScore: r.retake === "" ? null : roundHalf(r.retake),
                 updatedAt: serverTimestamp(),
               },
               { merge: true }
@@ -261,7 +263,8 @@ export default function ScoreEntry() {
                   const low = belowHalf(r.score);
                   const itemTotal = itemTotals[s.id];
                   const hasItem = itemTotal !== undefined;
-                  const same = hasItem && r.score !== "" && Number(r.score) === Number(itemTotal);
+                  const itemRounded = hasItem ? roundHalf(itemTotal) : null;
+                  const same = hasItem && r.score !== "" && Number(r.score) === itemRounded;
                   const info = submInfo(subm[s.id]);
                   return (
                     <tr key={s.id} style={low ? { background: "#FEF2F2" } : undefined}>
@@ -282,7 +285,9 @@ export default function ScoreEntry() {
                       {hasItemTotals && (
                         <td style={cell}>
                           {hasItem ? (
-                            <span style={{ fontWeight: 700, color: same ? theme.success : theme.danger }}>{itemTotal}</span>
+                            <span style={{ fontWeight: 700, color: same ? theme.success : theme.danger }}>
+                              {formatScore(itemRounded)}
+                            </span>
                           ) : (
                             "-"
                           )}

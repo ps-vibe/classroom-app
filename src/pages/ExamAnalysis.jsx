@@ -27,7 +27,7 @@ function analyze(items, scoreDocs) {
         byItem[it.no] = val;
         total += val;
       });
-      return { id: r.id, byItem, total: round2(total) };
+      return { id: r.id, byItem, total: roundHalf(total) };
     });
 
   const N = rows.length;

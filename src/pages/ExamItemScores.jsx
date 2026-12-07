@@ -158,7 +158,7 @@ export default function ExamItemScores() {
           total += v;
           filled += 1;
         });
-        if (!bad) out.push({ id: st.id, no: st.no, name: nameOf(st), scores, total: round2(total), filled });
+       if (!bad) out.push({ id: st.id, no: st.no, name: nameOf(st), scores, total: roundHalf(total), filled });
       });
       setParsed(out);
       setProblems(probs);
@@ -230,7 +230,7 @@ export default function ExamItemScores() {
           name: nameOf(st),
           exists: !!o,
           oldScore: o?.score ?? null,
-          newScore: p.total,
+          newScore: roundScore(p.total, Number(assignment.maxScore)),
           hadRetake: o?.retakeScore !== null && o?.retakeScore !== undefined,
         });
       });
@@ -243,7 +243,7 @@ export default function ExamItemScores() {
 
   const confirmSync = async () => {
     if (!plan) return;
-    const changed = plan.rows.filter((r) => r.oldScore !== r.newScore);
+    const changed = plan.rows.filter((r) => formatScore(r.oldScore) !== formatScore(r.newScore));
     if (changed.length === 0) {
       setPlan(null);
       setMsg("คะแนนในหน้าคะแนนตรงกันอยู่แล้ว ไม่มีรายการที่ต้องส่ง");
@@ -287,7 +287,7 @@ export default function ExamItemScores() {
   };
 
   const emptyRows = parsed ? parsed.filter((p) => p.filled === 0).length : 0;
-  const changedRows = plan ? plan.rows.filter((r) => r.oldScore !== r.newScore) : [];
+  const changedRows = plan ? plan.rows.filter((r) => formatScore(r.oldScore) !== formatScore(r.newScore)) : [];
   const th = { padding: "4px 10px" };
   const td = { padding: "4px 10px" };
 
@@ -368,7 +368,7 @@ export default function ExamItemScores() {
                   <tr key={p.id} style={{ borderTop: `1px solid ${theme.border}` }}>
                     <td style={td}>{p.no}</td>
                     <td style={td}>{p.name}</td>
-                    <td style={td}>{p.filled === 0 ? "-" : p.total}</td>
+                    <td style={td}>{p.filled === 0 ? "-" : formatScore(p.total)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -421,8 +421,8 @@ export default function ExamItemScores() {
                         <tr key={r.id} style={{ borderTop: `1px solid ${theme.border}` }}>
                           <td style={td}>{r.no}</td>
                           <td style={td}>{r.name}</td>
-                          <td style={td}>{r.oldScore === null ? "(ยังไม่มี)" : r.oldScore}</td>
-                          <td style={td}><b>{r.newScore}</b></td>
+                          <td style={td}>{formatScore(r.oldScore) === null ? "(ยังไม่มี)" : formatScore(r.oldScore)}</td>
+                          <td style={td}><b>{formatScore(r.newScore)}</b></td>
                         </tr>
                       ))}
                     </tbody>
