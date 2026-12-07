@@ -14,6 +14,7 @@ import {
 import { db } from "../firebase";
 import { ASSIGNMENT_TYPES } from "../constants";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnTeal } from "../theme";
+import { roundHalf, roundScore, formatScore } from "../utils";
 
 const round2 = (n) => Math.round(n * 100) / 100;
 

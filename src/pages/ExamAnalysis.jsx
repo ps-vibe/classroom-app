@@ -4,6 +4,7 @@ import * as XLSX from "xlsx";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import { theme, cardStyle, btnSecondary } from "../theme";
+import { roundHalf } from "../utils";
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const avg = (arr) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : 0);

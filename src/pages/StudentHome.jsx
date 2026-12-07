@@ -14,6 +14,7 @@ import { typeLabel, ASSIGNMENT_TYPES } from "../constants";
 import { Link } from "react-router-dom";
 import { LEVEL_LABEL } from "../rubricUtils";
 import { fmtDate, todayLocal } from "../dateUtils";
+import { formatScore } from "../utils";
 
 const STATUS_LABEL = { late: "สาย", leave: "ลา", absent: "ขาด" };
 const COLORS = {
