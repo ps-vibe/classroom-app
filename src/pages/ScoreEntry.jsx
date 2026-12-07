@@ -19,6 +19,16 @@ import { roundHalf, roundScore, formatScore } from "../utils";
 
 const emptyRow = { score: "", retake: "" };
 
+const linkBtn = {
+  border: "none",
+  background: "transparent",
+  color: theme.accent,
+  cursor: "pointer",
+  textDecoration: "underline",
+  padding: 0,
+  fontSize: 12,
+};
+
 // ป้ายสถานะการส่งงานจากข้อมูลที่นำเข้าจาก Google Classroom
 function submInfo(v) {
   if (!v) return null;
@@ -36,6 +46,8 @@ export default function ScoreEntry() {
   const [rows, setRows] = useState({});
   const [itemTotals, setItemTotals] = useState({});
   const [subm, setSubm] = useState({});
+  const [rubricSet, setRubricSet] = useState(new Set());
+  const [unlocked, setUnlocked] = useState(new Set());
   const [dirty, setDirty] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -55,14 +67,26 @@ export default function ScoreEntry() {
         setStudents(list);
         const initial = {};
         list.forEach((s) => (initial[s.id] = { ...emptyRow }));
+
+        const rubric = new Set();
+        const fixed = [];
         scSnap.docs.forEach((d) => {
           const v = d.data();
+          const sc = roundHalf(v.score);
+          const rt = roundHalf(v.retakeScore);
           initial[v.studentCode] = {
-            score: v.score ?? "",
-            retake: v.retakeScore ?? "",
+            score: sc === null ? "" : String(sc),
+            retake: rt === null ? "" : String(rt),
           };
+          if (v.rubricLevels) rubric.add(v.studentCode);
+          // ค่าเก่าที่ยังไม่ปัด: ทำเครื่องหมายให้กดบันทึกเพื่อแก้ในฐานข้อมูล
+          if ((v.score != null && sc !== v.score) || (v.retakeScore != null && rt !== v.retakeScore)) {
+            fixed.push(v.studentCode);
+          }
         });
         setRows(initial);
+        setRubricSet(rubric);
+        if (fixed.length > 0) setDirty(new Set(fixed));
 
         // คะแนนรวมจากรายข้อ (ถ้ามี) ใช้แสดงเทียบและเติมลงช่องคะแนน
         try {
@@ -112,6 +136,10 @@ export default function ScoreEntry() {
   const hasSubm = Object.keys(subm).length > 0;
   const belowHalf = (score) => isExam && score !== "" && Number(score) < max / 2;
 
+  // คะแนนที่มาจากหน้า "ให้คะแนนตามเกณฑ์" ถูกล็อกไว้ จนกว่าจะกด "แก้เอง"
+  const isLocked = (code) => rubricSet.has(code) && !unlocked.has(code);
+  const rubricCount = students.filter((s) => rubricSet.has(s.id)).length;
+
   const submCount = { ok: 0, late: 0, not: 0, ret: 0 };
   students.forEach((s) => {
     const info = submInfo(subm[s.id]);
@@ -125,13 +153,24 @@ export default function ScoreEntry() {
   };
 
   const onScore = (code, value) => {
+    if (isLocked(code)) return;
     const patch = { score: value };
     if (!belowHalf(value)) patch.retake = "";
     updateRow(code, patch);
   };
 
+  const unlockRow = (code) => {
+    if (
+      !window.confirm(
+        "คะแนนนี้คำนวณมาจากหน้า \"ให้คะแนนตามเกณฑ์\"\n\nถ้าแก้เอง คะแนนจะไม่ตรงกับระดับของแต่ละเกณฑ์ที่ให้ไว้ และถ้ากลับไปกดบันทึกที่หน้าเกณฑ์อีกครั้ง คะแนนที่แก้เองจะถูกคำนวณทับ\n\nต้องการแก้คะแนนเองหรือไม่?"
+      )
+    )
+      return;
+    setUnlocked((prev) => new Set(prev).add(code));
+  };
+
   const fillFromItems = () => {
-    const codes = Object.keys(itemTotals).filter((c) => rows[c]);
+    const codes = Object.keys(itemTotals).filter((c) => rows[c] && !isLocked(c));
     if (codes.length === 0) return;
     if (
       !window.confirm(
@@ -139,15 +178,14 @@ export default function ScoreEntry() {
       )
     )
       return;
-     setRows((prev) => {
-        const next = { ...prev };
-        codes.forEach((code) => {
+    setRows((prev) => {
+      const next = { ...prev };
+      codes.forEach((code) => {
         const v = String(roundHalf(itemTotals[code]));
         next[code] = { ...next[code], score: v, retake: belowHalf(v) ? next[code].retake : "" };
       });
       return next;
     });
-
     setDirty((prev) => {
       const s = new Set(prev);
       codes.forEach((c) => s.add(c));
@@ -167,6 +205,7 @@ export default function ScoreEntry() {
     const codes = [...dirty];
     for (const code of codes) {
       const r = rows[code];
+      if (!r) continue;
       if (r.score !== "" && !inRange(r.score)) {
         setError(`รหัส ${code}: คะแนนต้องอยู่ระหว่าง 0 ถึง ${max}`);
         return;
@@ -182,11 +221,13 @@ export default function ScoreEntry() {
         const batch = writeBatch(db);
         codes.slice(i, i + 400).forEach((code) => {
           const r = rows[code];
+          if (!r) return;
           const ref = doc(db, "classrooms", classroomId, "scores", `${assignmentId}_${code}`);
           const empty = r.score === "" && r.retake === "";
-          if (empty) {
+          if (empty && !rubricSet.has(code)) {
             batch.delete(ref);
           } else {
+            // เอกสารที่มีระดับเกณฑ์อยู่ จะไม่ถูกลบทิ้ง แค่ล้างคะแนนเป็น null
             batch.set(
               ref,
               {
@@ -203,7 +244,7 @@ export default function ScoreEntry() {
         });
         await batch.commit();
       }
-
+      // แสดงค่าที่ปัดแล้วในช่อง และล็อกแถวจากเกณฑ์กลับคืน
       setRows((prev) => {
         const next = { ...prev };
         codes.forEach((code) => {
@@ -216,10 +257,11 @@ export default function ScoreEntry() {
         });
         return next;
       });
-
+      setUnlocked(new Set());
       setDirty(new Set());
       setMessage(`บันทึกแล้ว ${codes.length} รายการ`);
-    } catch {
+    } catch (e) {
+      console.error(e);
       setError("บันทึกไม่สำเร็จ");
     } finally {
       setBusy(false);
@@ -237,6 +279,12 @@ export default function ScoreEntry() {
         {assignment.title} <span style={{ color: theme.muted, fontWeight: 400, fontSize: 16 }}>[{typeLabel(assignment.type)}]</span>
       </h2>
       <p style={{ color: theme.muted, marginBottom: 8 }}>คะแนนเต็ม {max} | กำหนดส่ง {fmtDate(assignment.dueDate)}</p>
+      {rubricCount > 0 && (
+        <p style={{ fontSize: 13, color: theme.muted, marginBottom: 8 }}>
+          🔒 {rubricCount} คนมีคะแนนที่คำนวณจากเกณฑ์ ช่องคะแนนถูกล็อกไว้ ถ้าต้องแก้ให้ไปแก้ที่หน้า "ให้คะแนนตามเกณฑ์"
+          หรือกด "แก้เอง" ที่แถวนั้น
+        </p>
+      )}
       {hasSubm && (
         <p style={{ fontSize: 13, color: theme.muted, marginBottom: 12 }}>
           สถานะส่งงานจาก Google Classroom: ส่งตรงเวลา {submCount.ok} · ส่งช้า {submCount.late} · ยังไม่ส่ง {submCount.not} · คืนงานแล้ว {submCount.ret}
@@ -276,6 +324,8 @@ export default function ScoreEntry() {
                 {students.map((s) => {
                   const r = rows[s.id] || emptyRow;
                   const low = belowHalf(r.score);
+                  const locked = isLocked(s.id);
+                  const fromRubric = rubricSet.has(s.id);
                   const itemTotal = itemTotals[s.id];
                   const hasItem = itemTotal !== undefined;
                   const itemRounded = hasItem ? roundHalf(itemTotal) : null;
@@ -290,12 +340,32 @@ export default function ScoreEntry() {
                           type="number"
                           min="0"
                           max={max}
-                          step="any"
+                          step="0.5"
                           value={r.score}
+                          disabled={locked}
                           onChange={(e) => onScore(s.id, e.target.value)}
-                          style={{ ...inputStyle, width: 70, padding: 6 }}
+                          style={{
+                            ...inputStyle,
+                            width: 70,
+                            padding: 6,
+                            ...(locked ? { background: "#F3F4F6", color: theme.muted } : {}),
+                          }}
                         />{" "}
                         / {max}
+                        {fromRubric && (
+                          <div style={{ fontSize: 12, color: theme.muted, marginTop: 4 }}>
+                            {locked ? (
+                              <>
+                                🔒 จากเกณฑ์{" "}
+                                <button type="button" style={linkBtn} onClick={() => unlockRow(s.id)}>
+                                  แก้เอง
+                                </button>
+                              </>
+                            ) : (
+                              <span style={{ color: "#B45309" }}>แก้เอง (อาจไม่ตรงกับเกณฑ์)</span>
+                            )}
+                          </div>
+                        )}
                       </td>
                       {hasItemTotals && (
                         <td style={cell}>
@@ -337,7 +407,7 @@ export default function ScoreEntry() {
                               type="number"
                               min="0"
                               max={max}
-                              step="any"
+                              step="0.5"
                               placeholder="คะแนนซ่อม"
                               value={r.retake}
                               onChange={(e) => updateRow(s.id, { retake: e.target.value })}
