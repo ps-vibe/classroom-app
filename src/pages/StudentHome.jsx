@@ -13,6 +13,7 @@ import { useAuth } from "../AuthContext";
 import { typeLabel, ASSIGNMENT_TYPES } from "../constants";
 import { Link } from "react-router-dom";
 import { LEVEL_LABEL } from "../rubricUtils";
+import { fmtDate, todayLocal } from "../dateUtils";
 
 const STATUS_LABEL = { late: "สาย", leave: "ลา", absent: "ขาด" };
 const COLORS = {
@@ -171,8 +172,8 @@ export default function StudentHome() {
       </div>
     );
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const in3DaysStr = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  const todayStr = todayLocal();
+  const in3DaysStr = todayLocal(3);
   const dueSoon = subjects
     .flatMap((subj) =>
       (assignmentsBySubject[subj.id] || [])
@@ -278,7 +279,7 @@ export default function StudentHome() {
                   {a.subjectName} - {a.title}
                 </span>
                 <span style={{ color: "#8A5A00", fontWeight: 700, whiteSpace: "nowrap" }}>
-                  {a.dueDate === todayStr ? "วันนี้" : a.dueDate}
+                  {a.dueDate === todayStr ? "วันนี้" : fmtDate(a.dueDate)}
                 </span>
               </div>
             ))}
@@ -332,7 +333,7 @@ export default function StudentHome() {
                         </div>
                         {!a.score && (
                           <div style={{ color: COLORS.muted, fontSize: 12, marginTop: 2 }}>
-                            กำหนดส่ง {a.dueDate}
+                            กำหนดส่ง {fmtDate(a.dueDate)}
                           </div>
                         )}
                         {a.rubricCriteria && a.score?.rubricLevels && (
@@ -438,7 +439,7 @@ export default function StudentHome() {
                     >
                       <div>
                         <div style={{ fontWeight: 600, color: COLORS.text, fontSize: 14 }}>
-                          {r.date} คาบ {r.period}
+                          {fmtDate(r.date)} คาบ {r.period}
                         </div>
                         {r.reason && <div style={{ color: COLORS.muted, fontSize: 12 }}>{r.reason}</div>}
                       </div>

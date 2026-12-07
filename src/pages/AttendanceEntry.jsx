@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
+import { fmtDate } from "../dateUtils";
 
 const STATUS = [
   { value: "present", label: "มา" },
@@ -156,7 +157,7 @@ export default function AttendanceEntry() {
   const resetPeriod = async () => {
     if (
       !window.confirm(
-        `ล้างข้อมูลเช็คชื่อของวันที่ ${date} คาบที่ ${period} ทั้งหมด (รีเซ็ตทุกคนเป็น "มา") ใช่หรือไม่?`
+        `ล้างข้อมูลเช็คชื่อของวันที่ ${fmtDate(date)} คาบที่ ${period} ทั้งหมด (รีเซ็ตทุกคนเป็น "มา") ใช่หรือไม่?`
       )
     )
       return;
@@ -221,6 +222,7 @@ export default function AttendanceEntry() {
         <label style={{ fontSize: 14 }}>
           วันที่ <input type="date" value={date} onChange={changeDate} style={{ ...inputStyle, marginLeft: 6 }} />
         </label>
+        {date && <span style={{ fontSize: 13, color: theme.muted }}>{fmtDate(date)}</span>}
         <label style={{ fontSize: 14 }}>
           คาบที่{" "}
           <select value={period} onChange={changePeriod} style={{ ...inputStyle, marginLeft: 6 }}>

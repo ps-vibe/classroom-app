@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
+import { fmtDate } from "../dateUtils";
 
 const LATE_MINUTES = 10;
 const ROTATE_MS = 30000;
@@ -178,6 +179,7 @@ export default function AttendanceQR() {
           <label style={{ fontSize: 14 }}>
             วันที่ <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ ...inputStyle, marginLeft: 6 }} />
           </label>
+          {date && <span style={{ fontSize: 13, color: theme.muted }}>{fmtDate(date)}</span>}
           <label style={{ fontSize: 14 }}>
             คาบที่{" "}
             <select value={period} onChange={(e) => setPeriod(Number(e.target.value))} style={{ ...inputStyle, marginLeft: 6 }}>

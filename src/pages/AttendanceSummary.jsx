@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, orderBy, query, where } from "firebas
 import { db } from "../firebase";
 import { theme, cardStyle } from "../theme";
 import { exportAttendanceSummary } from "../exportUtils";
+import { fmtDate } from "../dateUtils";
 
 const STATUS_LABEL = { late: "สาย", leave: "ลา", absent: "ขาด" };
 
@@ -146,7 +147,7 @@ export default function AttendanceSummary() {
                           <tbody>
                             {r.records.map((rec, i) => (
                               <tr key={i}>
-                                <td style={{ ...cell, fontSize: 13 }}>{rec.date}</td>
+                                <td style={{ ...cell, fontSize: 13 }}>{fmtDate(rec.date)}</td>
                                 <td style={{ ...cell, fontSize: 13 }}>{rec.period}</td>
                                 <td style={{ ...cell, fontSize: 13 }}>{STATUS_LABEL[rec.status] || rec.status}</td>
                                 <td style={{ ...cell, fontSize: 13 }}>{rec.reason || "-"}</td>

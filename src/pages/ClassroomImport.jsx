@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp } from "f
 import { db } from "../firebase";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
+import { fmtDate } from "../dateUtils";
 
 const norm = (s) => String(s ?? "").trim();
 
@@ -617,7 +618,7 @@ export default function ClassroomImport() {
                 <div key={it.cwId} style={{ border: `1px solid ${theme.border}`, borderRadius: 10, padding: 10 }}>
                   <div style={{ fontWeight: 700, fontSize: 14 }}>
                     {it.title || it.cwId}{" "}
-                    <span style={{ fontWeight: 400, color: theme.muted, fontSize: 12 }}>กำหนดส่ง {it.due || "-"} · {it.count} แถว</span>
+                    <span style={{ fontWeight: 400, color: theme.muted, fontSize: 12 }}>กำหนดส่ง {it.due ? fmtDate(it.due) : "-"} · {it.count} แถว</span>
                   </div>
                   <div style={{ fontSize: 12, color: theme.muted, margin: "2px 0 6px" }}>
                     ส่งแล้ว {st.submitted} · คืนงานแล้ว {st.returned} · ยังไม่ส่ง {st.not_submitted}
@@ -662,6 +663,7 @@ export default function ClassroomImport() {
                         style={{ ...inputStyle, width: 100 }}
                       />
                       <input type="date" value={ch.due} onChange={(e) => setCw(it.cwId, { due: e.target.value })} style={inputStyle} />
+                      {ch.due && <small style={{ color: theme.muted }}>{fmtDate(ch.due)}</small>}
                     </div>
                   )}
                 </div>

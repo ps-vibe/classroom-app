@@ -4,6 +4,7 @@ import * as XLSX from "xlsx";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
+import { fmtDate, fmtDateTime } from "../dateUtils";
 
 const SUBS = ["itemAnalysis", "itemScores", "rubric"];
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -140,7 +141,7 @@ function buildWorkbook(data) {
     const used = new Set();
     asg.forEach((a) => {
       let h = `${a.title} (เต็ม ${a.maxScore})`;
-      if (used.has(h)) h = `${a.title} ${a.dueDate || ""} (เต็ม ${a.maxScore})`;
+      if (used.has(h)) h = `${a.title} ${fmtDate(a.dueDate)} (เต็ม ${a.maxScore})`;
       let k = 2;
       const orig = h;
       while (used.has(h)) {
@@ -327,7 +328,7 @@ export default function BackupExport() {
             </select>
           </label>
           <p style={{ margin: "8px 0 12px", fontSize: 13, color: theme.muted }}>
-            {last ? `สำรองห้องนี้ล่าสุด: ${new Date(last).toLocaleString("th-TH")} (บันทึกไว้ในเบราว์เซอร์เครื่องนี้)` : "ยังไม่เคยสำรองห้องนี้จากเบราว์เซอร์เครื่องนี้"}
+            {last ? `สำรองห้องนี้ล่าสุด: ${fmtDateTime(last)} (บันทึกไว้ในเบราว์เซอร์เครื่องนี้)` : "ยังไม่เคยสำรองห้องนี้จากเบราว์เซอร์เครื่องนี้"}
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" style={btnPrimary} onClick={backupOne} disabled={busy}>

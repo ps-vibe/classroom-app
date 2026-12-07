@@ -17,6 +17,7 @@ import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { deleteAssignmentCascade } from "../deleteUtils";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnDanger, btnTeal, inputStyle } from "../theme";
 import { exportSubjectScores } from "../exportUtils";
+import { fmtDate } from "../dateUtils";
 
 const emptyForm = { title: "", type: "worksheet", maxScore: "", dueDate: "" };
 
@@ -182,6 +183,7 @@ export default function SubjectDetail() {
           <input type="number" min="0" step="any" placeholder="คะแนนเต็ม" value={form.maxScore} onChange={change("maxScore")} required style={inputStyle} />
           <label style={{ fontSize: 14 }}>
             วันกำหนดส่ง <input type="date" value={form.dueDate} onChange={change("dueDate")} required style={{ ...inputStyle, marginLeft: 6 }} />
+            {form.dueDate && <small style={{ marginLeft: 8, color: theme.muted }}>{fmtDate(form.dueDate)}</small>}
           </label>
           <div>
             <button type="submit" style={btnPrimary}>{editingId ? "บันทึกการแก้ไข" : "เพิ่มใบงาน"}</button>{" "}
@@ -202,7 +204,7 @@ export default function SubjectDetail() {
                   {a.title} <span style={{ color: theme.muted, fontWeight: 400 }}>[{typeLabel(a.type)}]</span>
                 </div>
                 <div style={{ color: theme.muted, fontSize: 13, marginTop: 2 }}>
-                  คะแนนเต็ม {a.maxScore} | กำหนดส่ง {a.dueDate}
+                  คะแนนเต็ม {a.maxScore} | กำหนดส่ง {fmtDate(a.dueDate)}
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

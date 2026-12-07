@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import { ASSIGNMENT_TYPES } from "../constants";
 import { theme, cardStyle, btnSecondary, inputStyle } from "../theme";
+import { fmtDate } from "../dateUtils";
 
 const round1 = (n) => Math.round(n * 10) / 10;
 const todayLocal = () => {
@@ -221,7 +222,7 @@ export default function AtRiskStudents() {
       <Link to="/teacher" style={{ color: theme.accent, fontSize: 14 }}>&larr; กลับหน้าหลัก</Link>
       <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>นักเรียนที่ควรติดตาม{roomName ? `: ${roomName}` : ""}</h2>
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
-        สรุปจากข้อมูลที่มีในระบบ ณ วันนี้ ({today}){hasSubm ? " · ใช้สถานะส่งงานจาก Google Classroom" : " · ยังไม่ได้นำเข้าสถานะส่งงานจาก Google Classroom"}
+        สรุปจากข้อมูลที่มีในระบบ ณ วันนี้ ({fmtDate(today)}){hasSubm ? " · ใช้สถานะส่งงานจาก Google Classroom" : " · ยังไม่ได้นำเข้าสถานะส่งงานจาก Google Classroom"}
       </p>
       {error && <p style={{ color: theme.danger }}>{error}</p>}
 

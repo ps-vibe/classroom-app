@@ -14,6 +14,7 @@ import {
 import { db } from "../firebase";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, btnTeal, inputStyle } from "../theme";
+import { fmtDate } from "../dateUtils";
 
 const emptyRow = { score: "", retake: "" };
 
@@ -218,7 +219,7 @@ export default function ScoreEntry() {
       <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>
         {assignment.title} <span style={{ color: theme.muted, fontWeight: 400, fontSize: 16 }}>[{typeLabel(assignment.type)}]</span>
       </h2>
-      <p style={{ color: theme.muted, marginBottom: 8 }}>คะแนนเต็ม {max} | กำหนดส่ง {assignment.dueDate}</p>
+      <p style={{ color: theme.muted, marginBottom: 8 }}>คะแนนเต็ม {max} | กำหนดส่ง {fmtDate(assignment.dueDate)}</p>
       {hasSubm && (
         <p style={{ fontSize: 13, color: theme.muted, marginBottom: 12 }}>
           สถานะส่งงานจาก Google Classroom: ส่งตรงเวลา {submCount.ok} · ส่งช้า {submCount.late} · ยังไม่ส่ง {submCount.not} · คืนงานแล้ว {submCount.ret}
