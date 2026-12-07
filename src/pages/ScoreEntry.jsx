@@ -58,8 +58,8 @@ export default function ScoreEntry() {
         scSnap.docs.forEach((d) => {
           const v = d.data();
           initial[v.studentCode] = {
-            score: roundScore(r.score, max),
-            retakeScore: roundScore(r.retake, max),
+            score: v.score ?? "",
+            retake: v.retakeScore ?? "",
           };
         });
         setRows(initial);
@@ -193,8 +193,8 @@ export default function ScoreEntry() {
                 assignmentId,
                 subjectId,
                 studentCode: code,
-                score: r.score === "" ? null : roundHalf(r.score),
-                retakeScore: r.retake === "" ? null : roundHalf(r.retake),
+                score: r.score === "" ? null : roundScore(r.score, max),
+                retakeScore: r.retake === "" ? null : roundScore(r.retake, max),
                 updatedAt: serverTimestamp(),
               },
               { merge: true }
@@ -203,6 +203,20 @@ export default function ScoreEntry() {
         });
         await batch.commit();
       }
+
+      setRows((prev) => {
+        const next = { ...prev };
+        codes.forEach((code) => {
+          const r = next[code];
+          if (!r) return;
+          next[code] = {
+            score: r.score === "" ? "" : String(roundScore(r.score, max)),
+            retake: r.retake === "" ? "" : String(roundScore(r.retake, max)),
+          };
+        });
+        return next;
+      });
+
       setDirty(new Set());
       setMessage(`บันทึกแล้ว ${codes.length} รายการ`);
     } catch {
