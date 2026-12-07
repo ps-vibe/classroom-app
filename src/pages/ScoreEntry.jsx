@@ -93,7 +93,8 @@ export default function ScoreEntry() {
         } catch {
           /* ยังไม่ได้นำเข้า หรือยังไม่มีสิทธิ์อ่าน */
         }
-      } catch {
+      } catch (e) {
+        console.error(e);
         setError("โหลดข้อมูลไม่สำเร็จ");
       } finally {
         setLoading(false);

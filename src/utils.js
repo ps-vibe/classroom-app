@@ -65,7 +65,6 @@ export function roundScore(value, max) {
 
 // แสดงผลเป็นทศนิยม 1 ตำแหน่งเสมอ เช่น 9.0  6.5  0.5
 export function formatScore(value) {
-  const n = Number(value);
-  if (value === "" || value === null || value === undefined || isNaN(n)) return "-";
-  return n.toFixed(1);
+  const r = roundHalf(value);
+  return r === null ? "-" : r.toFixed(1);
 }

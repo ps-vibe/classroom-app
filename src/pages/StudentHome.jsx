@@ -52,7 +52,7 @@ function ScoreBadge({ score, maxScore }) {
         whiteSpace: "nowrap",
       }}
     >
-      {score} / {maxScore}
+      {formatScore(score)} / {maxScore}
     </span>
   );
 }
@@ -295,7 +295,7 @@ export default function StudentHome() {
                   เปิดสอบ {fmt(r.opensAt)} ถึง {fmt(r.closesAt)} | ทำได้ {r.durationMin} นาที
                 </div>
                 {r.status === "submitted" ? (
-                  <b style={{ color: COLORS.fullText }}>ส่งแล้ว ได้คะแนนซ่อม {r.retakeScore} / {r.maxScore}</b>
+                  <b style={{ color: COLORS.fullText }}>ส่งแล้ว ได้คะแนนซ่อม {formatScore(r.retakeScore)} / {r.maxScore}</b>
                 ) : nowMs < Date.parse(r.opensAt) ? (
                   <span style={{ color: COLORS.muted }}>ยังไม่ถึงเวลาเปิดสอบ</span>
                 ) : (
@@ -362,7 +362,7 @@ export default function StudentHome() {
                         {needsRetake(a) && (
                           <div style={{ marginTop: 4, fontSize: 13, fontWeight: 700, color: COLORS.partialText }}>
                             {a.score.retakeScore != null ? (
-                              `สอบซ่อม ${a.score.retakeScore} / ${a.maxScore}`
+                              `สอบซ่อม ${formatScore(a.score.retakeScore)} / ${a.maxScore}`
                             ) : (
                               <span style={{ color: COLORS.muted, fontWeight: 400 }}>สอบซ่อม: ยังไม่มีคะแนน</span>
                             )}
