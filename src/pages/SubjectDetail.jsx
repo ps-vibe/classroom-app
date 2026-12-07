@@ -183,7 +183,6 @@ export default function SubjectDetail() {
           <input type="number" min="0" step="any" placeholder="คะแนนเต็ม" value={form.maxScore} onChange={change("maxScore")} required style={inputStyle} />
           <label style={{ fontSize: 14 }}>
             วันกำหนดส่ง <input type="date" value={form.dueDate} onChange={change("dueDate")} required style={{ ...inputStyle, marginLeft: 6 }} />
-            {form.dueDate && <small style={{ marginLeft: 8, color: theme.muted }}>{fmtDate(form.dueDate)}</small>}
           </label>
           <div>
             <button type="submit" style={btnPrimary}>{editingId ? "บันทึกการแก้ไข" : "เพิ่มใบงาน"}</button>{" "}

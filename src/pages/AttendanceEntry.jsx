@@ -222,7 +222,6 @@ export default function AttendanceEntry() {
         <label style={{ fontSize: 14 }}>
           วันที่ <input type="date" value={date} onChange={changeDate} style={{ ...inputStyle, marginLeft: 6 }} />
         </label>
-        {date && <span style={{ fontSize: 13, color: theme.muted }}>{fmtDate(date)}</span>}
         <label style={{ fontSize: 14 }}>
           คาบที่{" "}
           <select value={period} onChange={changePeriod} style={{ ...inputStyle, marginLeft: 6 }}>

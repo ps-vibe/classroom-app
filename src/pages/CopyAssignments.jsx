@@ -268,7 +268,6 @@ export default function CopyAssignments() {
                 <label>
                   วันกำหนดส่งใหม่ (ใช้กับทุกใบที่คัดลอก){" "}
                   <input type="date" value={newDue} onChange={(e) => setNewDue(e.target.value)} style={{ ...inputStyle, marginLeft: 6 }} />
-                  {newDue && <small style={{ marginLeft: 8, color: theme.muted }}>{fmtDate(newDue)}</small>}
                 </label>
                 <div style={{ color: theme.muted, fontSize: 12, marginTop: 4 }}>เว้นว่างไว้ เพื่อใช้วันกำหนดส่งเดิมของแต่ละใบ แก้รายใบทีหลังได้ที่ปุ่ม "แก้ไข"</div>
               </div>
