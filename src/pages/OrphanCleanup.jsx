@@ -18,6 +18,7 @@ const GROUPS = [
   { name: "rubric", label: "เกณฑ์ประเมินและกลุ่มของโปรเจกต์" },
   { name: "submissions", label: "สถานะการส่งงาน (Classroom)" },
   { name: "gcStudents", label: "การจับคู่อีเมลนักเรียน (Classroom)" },
+  { name: "conduct", label: "คะแนนจิตพิสัย" },
   { name: "retakeImages", label: "รูปข้อสอบซ่อม" },
 ];
 
@@ -99,6 +100,7 @@ export default function OrphanCleanup() {
             if (!hasStu(v.studentCode)) return "นักเรียนถูกลบแล้ว";
             return "";
           case "attendance":
+          case "conduct":
             if (!hasSubj(v.subjectId)) return "วิชาถูกลบแล้ว";
             if (!hasStu(v.studentCode)) return "นักเรียนถูกลบแล้ว";
             return "";

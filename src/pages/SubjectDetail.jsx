@@ -139,6 +139,12 @@ export default function SubjectDetail() {
         <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance`} style={{ color: theme.accent }}>
           เช็คคาบเรียน
         </Link>
+
+        {" · "}
+        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/conduct`} style={{ color: theme.accent }}>
+          คะแนนจิตพิสัย
+        </Link>
+        
         {" · "}
         <Link to="/teacher/rubric-criteria" style={{ color: theme.accent }}>
           คลังเกณฑ์การให้คะแนน
