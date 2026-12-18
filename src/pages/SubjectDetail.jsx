@@ -144,7 +144,12 @@ export default function SubjectDetail() {
         <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/conduct`} style={{ color: theme.accent }}>
           คะแนนจิตพิสัย
         </Link>
-        
+
+        {" · "}
+        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/pp5`} style={{ color: theme.accent }}>
+          สรุปคะแนน ปพ.5
+        </Link>
+
         {" · "}
         <Link to="/teacher/rubric-criteria" style={{ color: theme.accent }}>
           คลังเกณฑ์การให้คะแนน

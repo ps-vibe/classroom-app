@@ -22,6 +22,7 @@ import BackupExport from "./pages/BackupExport";
 import AtRiskStudents from "./pages/AtRiskStudents";
 import ClassroomImport from "./pages/ClassroomImport";
 import ConductEntry from "./pages/ConductEntry";
+import Pp5Summary from "./pages/Pp5Summary";
 
 import AttendanceEntry from "./pages/AttendanceEntry";
 import AttendanceQR from "./pages/AttendanceQR";
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="classroom/:classroomId/subject/:subjectId/attendance/qr" element={<AttendanceQR />} />
           <Route path="classroom/:classroomId/subject/:subjectId/attendance/summary" element={<AttendanceSummary />} />
           <Route path="classroom/:classroomId/subject/:subjectId/conduct" element={<ConductEntry />} />
+          <Route path="classroom/:classroomId/subject/:subjectId/pp5" element={<Pp5Summary />} />
           <Route path="classroom/:classroomId/subject/:subjectId/assignment/:assignmentId/scores" element={<ScoreEntry />} />
           <Route path="classroom/:classroomId/subject/:subjectId/assignment/:assignmentId/items" element={<ExamItems />} />
           <Route path="classroom/:classroomId/subject/:subjectId/assignment/:assignmentId/item-scores" element={<ExamItemScores />} />

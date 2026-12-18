@@ -20,6 +20,7 @@ const GROUPS = [
   { name: "gcStudents", label: "การจับคู่อีเมลนักเรียน (Classroom)" },
   { name: "conduct", label: "คะแนนจิตพิสัย" },
   { name: "retakeImages", label: "รูปข้อสอบซ่อม" },
+  { name: "pp5", label: "การตั้งค่า ปพ.5" },
 ];
 
 function collectImageIds(sets) {
@@ -116,6 +117,8 @@ export default function OrphanCleanup() {
           case "retakeExams":
           case "retakePapers":
             return hasAsg(d.id) ? "" : "ใบงานถูกลบแล้ว";
+          case "pp5":
+            return hasSubj(d.id) ? "" : "วิชาถูกลบแล้ว";
           case "itemAnalysis":
           case "itemScores":
           case "rubric": {
