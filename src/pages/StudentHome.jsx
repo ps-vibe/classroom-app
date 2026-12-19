@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import { LEVEL_LABEL } from "../rubricUtils";
 import { fmtDate, todayLocal } from "../dateUtils";
 import { formatScore } from "../utils";
+import Pp5Card from "../Pp5Card";
 
 const STATUS_LABEL = { late: "สาย", leave: "ลา", absent: "ขาด" };
 const COLORS = {
@@ -71,6 +72,7 @@ export default function StudentHome() {
   const [attendance, setAttendance] = useState([]);
   const [logTotals, setLogTotals] = useState({});
   const [retakes, setRetakes] = useState([]);
+  const [pp5, setPp5] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -156,6 +158,23 @@ export default function StudentHome() {
           setRetakes(rtSnap.docs.map((d) => d.data()));
         } catch {
           /* ยังไม่มีข้อสอบซ่อม หรือกฎยังไม่เปิดให้อ่าน ข้ามไป */
+        }
+
+        // สรุปคะแนนตามช่อง ปพ.5 ที่ครูเผยแพร่แล้ว (ถ้ามี)
+        try {
+          const ppSnap = await getDocs(
+            query(
+              collection(db, "classrooms", classroomId, "pp5Published"),
+              where("studentCode", "==", studentCode)
+            )
+          );
+          const map = {};
+          ppSnap.docs.forEach((d) => {
+            map[d.data().subjectId] = d.data();
+          });
+          setPp5(map);
+        } catch {
+          /* ยังไม่มีส่วนที่เผยแพร่ หรือกฎยังไม่เปิดให้อ่าน ข้ามไป */
         }
       } catch {
         setError("โหลดข้อมูลไม่สำเร็จ");
@@ -313,6 +332,7 @@ export default function StudentHome() {
                   {subj.code ? `${subj.code} ` : ""}
                   {subj.name}
                 </div>
+                <Pp5Card data={pp5[subj.id]} />
                 {(assignmentsBySubject[subj.id] || []).length === 0 ? (
                   <p style={{ color: COLORS.muted, margin: 0 }}>ยังไม่มีใบงาน</p>
                 ) : (

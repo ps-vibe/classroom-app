@@ -21,6 +21,7 @@ const GROUPS = [
   { name: "conduct", label: "คะแนนจิตพิสัย" },
   { name: "retakeImages", label: "รูปข้อสอบซ่อม" },
   { name: "pp5", label: "การตั้งค่า ปพ.5" },
+  { name: "pp5Published", label: "คะแนน ปพ.5 ที่เผยแพร่" },
 ];
 
 function collectImageIds(sets) {
@@ -101,6 +102,7 @@ export default function OrphanCleanup() {
             if (!hasStu(v.studentCode)) return "นักเรียนถูกลบแล้ว";
             return "";
           case "attendance":
+          case "pp5Published":
           case "conduct":
             if (!hasSubj(v.subjectId)) return "วิชาถูกลบแล้ว";
             if (!hasStu(v.studentCode)) return "นักเรียนถูกลบแล้ว";

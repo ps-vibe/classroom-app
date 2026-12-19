@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -11,11 +12,12 @@ import {
   serverTimestamp,
   setDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, btnTeal } from "../theme";
-import { fmtDate, todayLocal } from "../dateUtils";
+import { fmtDate, fmtDateTime, todayLocal } from "../dateUtils";
 import { roundHalf, formatScore } from "../utils";
 import { conductTotal } from "../conductUtils";
 
@@ -101,6 +103,8 @@ export default function Pp5Summary() {
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [loadWarn, setLoadWarn] = useState("");
+  const [published, setPublished] = useState({});
+  const [pubMsg, setPubMsg] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -136,6 +140,7 @@ export default function Pp5Summary() {
 
         let ov = {};
         let cm = true;
+        let pub = {};
         const lay = { before: DEFAULT_LAYOUT, after: DEFAULT_LAYOUT };
         try {
           const cfgSnap = await getDoc(doc(db, "classrooms", classroomId, "pp5", subjectId));
@@ -143,6 +148,7 @@ export default function Pp5Summary() {
             const c = cfgSnap.data();
             ov = c.map || {};
             cm = c.countMissing !== false;
+            pub = c.published || {};
             ["before", "after"].forEach((k) => {
               const arr = c.layouts?.[k];
               if (Array.isArray(arr)) {
@@ -164,6 +170,7 @@ export default function Pp5Summary() {
         setConduct(cd);
         setOverrides(ov);
         setCountMissing(cm);
+        setPublished(pub);
         setLayouts(lay);
         setLayoutText({ before: lay.before.join(","), after: lay.after.join(",") });
         setLoadWarn(warns.join(" · "));
@@ -350,13 +357,105 @@ export default function Pp5Summary() {
         countMissing,
         layouts: { before: layouts.before, after: layouts.after },
         updatedAt: serverTimestamp(),
-      });
+      }, { merge: true });
       setOverrides(cleaned);
       setCfgDirty(false);
       setMsg("บันทึกการจัดช่องแล้ว");
     } catch (e) {
       console.error(e);
       setError("บันทึกไม่สำเร็จ (ตรวจ Firestore rules ของคอลเลกชัน pp5)");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // ---------- เผยแพร่ให้นักเรียนดู ----------
+  const PUB_ITEMS = [
+    ...SECTIONS.map((sec) => ({ key: sec.key, title: sec.title })),
+    { key: "conduct", title: "คะแนนจิตพิสัย" },
+  ];
+
+  const snapshotOf = (key, c) => {
+    if (key === "conduct") return { slots: [], total: c.cd ?? null, max: 10, complete: c.cd !== null && c.cd !== undefined };
+    const slotsOut = SLOTS_OF[key].map((sl) => ({
+      label: sl.label,
+      points: sl.points,
+      score: c.slotVals[sl.id] ?? null,
+    }));
+    return {
+      slots: slotsOut,
+      total: c.secTotals[key] ?? null,
+      max: SECTION_TOTAL[key],
+      complete: slotsOut.every((x) => x.score !== null),
+    };
+  };
+
+  const writeToStudents = async (build) => {
+    for (let i = 0; i < calc.length; i += 400) {
+      const batch = writeBatch(db);
+      calc.slice(i, i + 400).forEach((c) => {
+        batch.set(doc(db, "classrooms", classroomId, "pp5Published", `${subjectId}_${c.st.id}`), build(c), { merge: true });
+      });
+      await batch.commit();
+    }
+  };
+
+  const publishSection = async (key, title) => {
+    setError("");
+    setPubMsg("");
+    if (cfgDirty) {
+      setError('มีการแก้ไขที่ยังไม่ได้บันทึก กด "บันทึกการจัดช่อง" ก่อนเผยแพร่');
+      return;
+    }
+    if (calc.length === 0) return;
+    const incomplete = calc.filter((c) => !snapshotOf(key, c).complete).length;
+    const text =
+      `เผยแพร่ "${title}" ให้นักเรียน ${calc.length} คนดูใช่หรือไม่?` +
+      (incomplete > 0 ? `\n\nมี ${incomplete} คนที่ช่องยังไม่ครบ นักเรียนจะเห็นเป็น "-" ในช่องนั้น` : "") +
+      `\n\nนักเรียนเห็นเฉพาะคะแนนของตัวเอง ถ้าคะแนนเปลี่ยนภายหลังต้องกดเผยแพร่ใหม่`;
+    if (!window.confirm(text)) return;
+    setBusy(true);
+    try {
+      const at = new Date().toISOString();
+      await writeToStudents((c) => ({
+        subjectId,
+        studentCode: c.st.id,
+        sections: { [key]: { ...snapshotOf(key, c), at } },
+        updatedAt: serverTimestamp(),
+      }));
+      await setDoc(doc(db, "classrooms", classroomId, "pp5", subjectId), { subjectId, published: { [key]: { at } } }, { merge: true });
+      setPublished((prev) => ({ ...prev, [key]: { at } }));
+      setPubMsg(`เผยแพร่ "${title}" แล้ว`);
+    } catch (e) {
+      console.error(e);
+      setError("เผยแพร่ไม่สำเร็จ (ตรวจ Firestore rules ของคอลเลกชัน pp5Published)");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unpublishSection = async (key, title) => {
+    setError("");
+    setPubMsg("");
+    if (!window.confirm(`ยกเลิกการเผยแพร่ "${title}" นักเรียนจะไม่เห็นส่วนนี้อีก ใช่หรือไม่?`)) return;
+    setBusy(true);
+    try {
+      await writeToStudents((c) => ({
+        subjectId,
+        studentCode: c.st.id,
+        sections: { [key]: deleteField() },
+        updatedAt: serverTimestamp(),
+      }));
+      await setDoc(doc(db, "classrooms", classroomId, "pp5", subjectId), { subjectId, published: { [key]: deleteField() } }, { merge: true });
+      setPublished((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      setPubMsg(`ยกเลิกการเผยแพร่ "${title}" แล้ว`);
+    } catch (e) {
+      console.error(e);
+      setError("ยกเลิกการเผยแพร่ไม่สำเร็จ");
     } finally {
       setBusy(false);
     }
@@ -511,6 +610,53 @@ export default function Pp5Summary() {
           </table>
         </div>
       )}
+
+      {/* เผยแพร่ให้นักเรียนดู */}
+      <div style={{ ...cardStyle, marginTop: 20 }}>
+        <h3 style={{ marginTop: 0, fontSize: 15 }}>เผยแพร่ให้นักเรียนดู</h3>
+        <p style={{ margin: "0 0 12px", color: theme.muted, fontSize: 13 }}>
+          เลือกเผยแพร่ทีละส่วน ระบบจะบันทึกคะแนนที่คำนวณไว้ ณ ตอนที่กด ส่วนที่ยังไม่เผยแพร่นักเรียนจะไม่เห็นเลย
+          นักเรียนเห็นเฉพาะคะแนนของตัวเอง และเห็นคะแนนรวม 100 เมื่อเผยแพร่ครบทั้ง 5 ส่วน ถ้าคะแนนเปลี่ยนภายหลังให้กด "อัปเดตที่เผยแพร่"
+        </p>
+        <div style={{ display: "grid", gap: 8 }}>
+          {PUB_ITEMS.map((it) => {
+            const pub = published[it.key];
+            return (
+              <div
+                key={it.key}
+                style={{
+                  display: "flex",
+                  gap: 8,
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  border: `1px solid ${theme.border}`,
+                  borderRadius: 10,
+                  padding: "8px 10px",
+                }}
+              >
+                <div style={{ minWidth: 190, fontWeight: 700, fontSize: 14 }}>{it.title}</div>
+                <div style={{ flex: 1, fontSize: 13, color: pub ? theme.success : theme.muted }}>
+                  {pub ? `เผยแพร่แล้ว ${fmtDateTime(pub.at)}` : "ยังไม่เผยแพร่"}
+                </div>
+                <button
+                  type="button"
+                  style={btnSecondary}
+                  onClick={() => publishSection(it.key, it.title)}
+                  disabled={busy || students.length === 0}
+                >
+                  {pub ? "อัปเดตที่เผยแพร่" : "เผยแพร่"}
+                </button>
+                {pub && (
+                  <button type="button" style={btnSecondary} onClick={() => unpublishSection(it.key, it.title)} disabled={busy}>
+                    ยกเลิกเผยแพร่
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {pubMsg && <p style={{ color: theme.success, margin: "10px 0 0", fontSize: 14 }}>{pubMsg}</p>}
+      </div>
 
       {/* รูปแบบช่องเอกสาร/ใบงาน */}
       <div style={{ ...cardStyle, marginTop: 20 }}>
