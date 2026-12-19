@@ -13,7 +13,7 @@ const C = {
   text: "#2B2B2B",
   muted: "#6B7280",
   accent: "#957b4d", // สีเขียวเดียวกับปุ่มแท็บ "คะแนน & งาน"
-  panelBg: "#EAF4F1", // พื้นช่องสรุปคะแนน
+  panelBg: "#d7c9b0", // พื้นช่องสรุปคะแนน
   panelBorder: "#BFDDD5",
   boxBg: "#FFFFFF",
   chipBg: "#FFFFFF",
