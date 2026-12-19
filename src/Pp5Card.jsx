@@ -12,7 +12,7 @@ const ORDER = [
 const C = {
   text: "#2B2B2B",
   muted: "#6B7280",
-  accent: "#3F7A6F", // สีเขียวเดียวกับปุ่มแท็บ "คะแนน & งาน"
+  accent: "#957b4d", // สีเขียวเดียวกับปุ่มแท็บ "คะแนน & งาน"
   panelBg: "#EAF4F1", // พื้นช่องสรุปคะแนน
   panelBorder: "#BFDDD5",
   boxBg: "#FFFFFF",
