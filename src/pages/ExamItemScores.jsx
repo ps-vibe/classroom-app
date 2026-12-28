@@ -83,7 +83,7 @@ export default function ExamItemScores() {
   const totalMax = round2(items.reduce((s, it) => s + Number(it.maxScore || 0), 0));
   const maxMismatch = !!assignment && items.length > 0 && totalMax !== Number(assignment.maxScore);
   const isExam = !!ASSIGNMENT_TYPES.find((t) => t.value === assignment?.type)?.isExam;
-
+  const hasSubjective = items.some((it) => it.section === "subjective");
   const downloadTemplate = () => {
     const rows = students.map((s) => {
       const row = { เลขที่: s.no, รหัสประจำตัว: codeOf(s), "ชื่อ-นามสกุล": nameOf(s) };
@@ -310,6 +310,16 @@ export default function ExamItemScores() {
             ไปสร้างโครงข้อก่อน
           </Link>
         </p>
+      )}
+
+      {items.length > 0 && !hasSubjective && (
+        <div style={{ ...cardStyle, marginBottom: 16, borderColor: "#FCD34D", background: "#FFFBEB", fontSize: 14 }}>
+          ข้อสอบนี้มีข้ออัตนัย ให้กรอกคะแนนที่หน้า{" "}
+          <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/assignment/${assignmentId}/exam-scoring`}>
+            กรอกคะแนนข้อสอบ (ปรนัย/อัตนัย)
+          </Link>{" "}
+          แทน เพื่อไม่ให้การนำเข้าทับคะแนนรายหัวข้อ
+        </div>
       )}
 
       {items.length > 0 && (

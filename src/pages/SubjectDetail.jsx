@@ -238,6 +238,9 @@ export default function SubjectDetail() {
                     <Link to={`${assignmentBase(a)}/items`} style={linkBtn}>
                       โครงข้อ/คะแนนรายข้อ
                     </Link>
+                    <Link to={`${assignmentBase(a)}/exam-scoring`} style={linkBtn}>
+                      กรอกคะแนนปรนัย/อัตนัย
+                    </Link>
                     <Link to={`${assignmentBase(a)}/analysis`} style={linkBtn}>
                       วิเคราะห์ผลสอบ
                     </Link>

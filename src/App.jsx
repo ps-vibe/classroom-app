@@ -21,6 +21,7 @@ import CopyAssignments from "./pages/CopyAssignments";
 import BackupExport from "./pages/BackupExport";
 import AtRiskStudents from "./pages/AtRiskStudents";
 import ClassroomImport from "./pages/ClassroomImport";
+import ExamScoring from "./pages/ExamScoring";
 import ConductEntry from "./pages/ConductEntry";
 import Pp5Summary from "./pages/Pp5Summary";
 
@@ -73,6 +74,7 @@ export default function App() {
           <Route path="backup" element={<BackupExport />} />
           <Route path="classroom/:classroomId/risk" element={<AtRiskStudents />} />
           <Route path="classroom/:classroomId/gc-import" element={<ClassroomImport />} />
+          <Route path="classroom/:classroomId/subject/:subjectId/assignment/:assignmentId/exam-scoring" element={<ExamScoring />} />
           
           <Route path="classroom/:classroomId/subject/:subjectId/assignment/:assignmentId/retake" element={<RetakeSetup />} />
 
