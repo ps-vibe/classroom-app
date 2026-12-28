@@ -68,3 +68,11 @@ export function formatScore(value) {
   const r = roundHalf(value);
   return r === null ? "-" : r.toFixed(1);
 }
+
+export const RETAKE_PASS = 0.7;
+export function finalScore(score, retake, max) {
+  if (score === null || score === undefined || score === "") return null;
+  const s = Number(score), m = Number(max);
+  const passed = retake !== null && retake !== undefined && retake !== "" && Number(retake) >= m * RETAKE_PASS - 1e-9;
+  return s < m / 2 && passed ? m / 2 : s;
+}

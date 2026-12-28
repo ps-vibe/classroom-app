@@ -4,6 +4,8 @@ import * as XLSX from "xlsx";
 import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import { theme, cardStyle, btnSecondary, btnTeal, inputStyle } from "../theme";
+import ObjectiveGrid from "./ObjectiveGrid";
+import { useUnsavedWarning, syncExamTotals } from "./examTools";
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const roundHalf = (x) => Math.round(x * 2 + 1e-9) / 2;
@@ -45,7 +47,7 @@ export default function ExamScoring() {
   const [msg, setMsg] = useState("");
 
   const base = ["classrooms", classroomId, "subjects", subjectId, "assignments", assignmentId];
-
+  useUnsavedWarning(dirty.size > 0);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -292,7 +294,7 @@ export default function ExamScoring() {
     const ids = [...dirty].filter((sid) => students.some((s) => s.id === sid));
     if (ids.length === 0) {
       setMsg("ไม่มีรายการที่ต้องบันทึก");
-      return;
+      return true;
     }
     setBusy(true);
     try {
@@ -326,8 +328,21 @@ export default function ExamScoring() {
       }
       setDirty(new Set());
       setMsg(`บันทึกคะแนนแล้ว ${ids.length} คน`);
+      return true;
     } catch {
       setError("บันทึกไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveAndSend = async () => {
+    if (!(await save())) return;
+    setBusy(true);
+    try {
+      setMsg(await syncExamTotals(classroomId, subjectId, assignmentId));
+    } catch {
+      setError("บันทึกแล้ว แต่ส่งคะแนนไม่สำเร็จ");
     } finally {
       setBusy(false);
     }
@@ -525,6 +540,9 @@ export default function ExamScoring() {
             <button style={btnTeal} onClick={save} disabled={busy || dirty.size === 0}>
               {busy ? "กำลังบันทึก..." : `บันทึกคะแนน${dirty.size ? ` (${dirty.size} คนที่แก้)` : ""}`}
             </button>
+            <button style={{ ...btnTeal, marginLeft: 8 }} onClick={saveAndSend} disabled={busy}>
+              บันทึกและส่งคะแนน
+            </button>
             <button style={{ ...btnSecondary, marginLeft: 8 }} onClick={markAll} disabled={busy}>
               คำนวณคะแนนรวมใหม่ทั้งหมด
             </button>
@@ -538,37 +556,7 @@ export default function ExamScoring() {
           </div>
 
           {tab === "obj" && (
-            <div style={{ ...cardStyle, overflowX: "auto", padding: 0, marginTop: 12 }}>
-              <table style={{ borderCollapse: "collapse", width: "100%" }}>
-                <thead>
-                  <tr style={{ background: "#F9FAFB" }}>
-                    <th style={cell}>เลขที่</th>
-                    <th style={cell}>ชื่อ-นามสกุล</th>
-                    {objItems.map((it) => (
-                      <th key={it.no} style={cell}>
-                        ข้อ {it.no}
-                        <div style={{ fontWeight: 400, fontSize: 11, color: theme.muted }}>เต็ม {it.maxScore}</div>
-                      </th>
-                    ))}
-                    <th style={cell}>รวมปรนัย</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {students.map((s, idx) => (
-                    <tr key={s.id}>
-                      <td style={cell}>{s.no}</td>
-                      <td style={cell}>{nameOf(s)}</td>
-                      {objItems.map((it) => (
-                        <td key={it.no} style={cell}>
-                          {cellInput(getO(s.id, it.no), it.maxScore, "0.5", (v) => setO(s.id, it.no, v), `o${it.no}`, idx)}
-                        </td>
-                      ))}
-                      <td style={{ ...cell, fontWeight: 700 }}>{totals(s.id).any ? totals(s.id).o : "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ObjectiveGrid students={students} items={objItems} getO={getO} setO={setO} nameOf={nameOf} />
           )}
 
           {tab === "sub" && curItem && (

@@ -18,7 +18,7 @@ import { db } from "../firebase";
 import { typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, btnTeal } from "../theme";
 import { fmtDate, fmtDateTime, todayLocal } from "../dateUtils";
-import { roundHalf, formatScore } from "../utils";
+import { roundHalf, formatScore, finalScore } from "../utils";
 import { conductTotal } from "../conductUtils";
 
 // ---------- โครงสร้างช่องตาม ปพ.5 (รวม 100 คะแนน) ----------
@@ -259,7 +259,7 @@ export default function Pp5Summary() {
       const sc = scores[`${a.id}_${code}`];
       const has = !!sc && sc.score !== null && sc.score !== undefined && sc.score !== "";
       if (has) {
-        earned += Number(sc.score) || 0;
+        earned += Number(finalScore(sc.score, sc.retakeScore, m)) || 0;
         max += m;
       } else if (countMissing && a.dueDate && a.dueDate < today) {
         max += m;
@@ -807,7 +807,7 @@ export default function Pp5Summary() {
           <li>ผลรวมแต่ละส่วนและคะแนนรวม 100 คือผลบวกของช่องที่ปัดแล้ว ตัวเลขที่ลงใน ปพ.5 จึงบวกกันได้พอดี</li>
           <li>ช่อง "ปรนัย" ของสอบกลางภาค/ปลายภาครับคะแนนสอบจริงทั้งชุด ส่วนช่อง "อัตนัย" รับโปรเจกต์ตามที่คุณกรอก ปพ.5 (เลือกช่องที่หน้านี้)</li>
           <li>เปลี่ยนรูปแบบช่องแล้ว งานที่เคยเลือกช่องที่ถูกยุบจะกลับเป็นจัดอัตโนมัติ ตรวจกล่องเตือนด้านบนอีกครั้ง</li>
-          <li>ยังไม่รวมคะแนนสอบซ่อม ใช้เฉพาะคะแนนสอบครั้งแรก</li>
+          <li>ใบงานที่คะแนนเดิมต่ำกว่าครึ่ง และสอบซ่อมได้ตั้งแต่ 70% จะคิดเป็นครึ่งหนึ่งของคะแนนเต็ม</li>
           <li>ยังไม่รองรับวิชาที่ไม่มีโปรเจกต์และต้องแยกคะแนนสอบเป็นปรนัย/อัตนัยรายข้อ ช่องอัตนัยของวิชานั้นจะว่างอยู่</li>
         </ul>
       </details>

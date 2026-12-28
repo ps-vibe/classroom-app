@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import { theme, cardStyle, btnSecondary } from "../theme";
 import { roundHalf } from "../utils";
+import SubjectiveAnalysis, { addSubjectiveSheets } from "./SubjectiveAnalysis";
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const avg = (arr) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : 0);
@@ -176,6 +177,7 @@ export default function ExamAnalysis() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(itemRows), "รายข้อ");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(topicRows), "รายเรื่อง");
+    addSubjectiveSheets(wb, items, scoreDocs);
     XLSX.writeFile(wb, `วิเคราะห์ผลสอบ_${assignment?.title || "ข้อสอบ"}.xlsx`);
   };
 
@@ -259,7 +261,7 @@ export default function ExamAnalysis() {
               {!result.discOk && " (ผู้เข้าสอบน้อยกว่า 6 คน จึงไม่คำนวณอำนาจจำแนก)"}
             </p>
           )}
-
+          <SubjectiveAnalysis items={items} scoreDocs={scoreDocs} />
           <div style={{ ...cardStyle, marginBottom: 16 }}>
             <h3 style={{ marginTop: 0, fontSize: 15 }}>รายเรื่อง/ตัวชี้วัด (ห้องนี้อ่อนตรงไหน)</h3>
             <div style={{ overflowX: "auto" }}>

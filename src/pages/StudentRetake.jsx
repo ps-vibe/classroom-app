@@ -5,7 +5,7 @@ import { useAuth } from "../AuthContext";
 import RetakeMath from "../RetakeMath";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { formatScore } from "../utils";
+import { formatScore, RETAKE_PASS } from "../utils";
 
 const C = { bg: "#F7F3EC", card: "#fff", text: "#2B2B2B", muted: "#8A8A8A", border: "#EFE9DF", accent: "#3F7A6F", warn: "#B9631B", danger: "#C0392B" };
 const NUM = /^-?\d+(\.\d{1,2})?$/;
@@ -208,6 +208,11 @@ export default function StudentRetake() {
         <h2 style={{ marginTop: 0 }}>ส่งข้อสอบแล้ว</h2>
         <p style={{ fontSize: 18 }}>
           ได้ <b>{formatScore(result.retakeScore)}</b> / {result.maxScore} คะแนน (ตอบถูก {result.correct} จาก {result.count} ข้อ)
+        </p>
+        <p>
+          {result.retakeScore >= result.maxScore * RETAKE_PASS - 1e-9
+            ? "ผ่านเกณฑ์ 70% คะแนนสอบจะปรับเป็นครึ่งหนึ่งของคะแนนเต็ม"
+            : "ยังไม่ผ่านเกณฑ์ 70%"}
         </p>
         <Link to="/student" style={{ color: C.accent }}>กลับหน้าหลัก</Link>
       </div>

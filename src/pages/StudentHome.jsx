@@ -14,7 +14,7 @@ import { typeLabel, ASSIGNMENT_TYPES } from "../constants";
 import { Link } from "react-router-dom";
 import { LEVEL_LABEL } from "../rubricUtils";
 import { fmtDate, todayLocal } from "../dateUtils";
-import { formatScore } from "../utils";
+import { formatScore, finalScore } from "../utils";
 import Pp5Card from "../Pp5Card";
 
 const STATUS_LABEL = { late: "สาย", leave: "ลา", absent: "ขาด" };
@@ -379,11 +379,11 @@ export default function StudentHome() {
                       </div>
 
                       <div style={{ textAlign: "right" }}>
-                        <ScoreBadge score={a.score?.score} maxScore={a.maxScore} />
+                        <ScoreBadge score={finalScore(a.score?.score, a.score?.retakeScore, a.maxScore)} maxScore={a.maxScore} />
                         {needsRetake(a) && (
                           <div style={{ marginTop: 4, fontSize: 13, fontWeight: 700, color: COLORS.partialText }}>
                             {a.score.retakeScore != null ? (
-                              `สอบซ่อม ${formatScore(a.score.retakeScore)} / ${a.maxScore}`
+                              `คะแนนเดิม ${formatScore(a.score.score)}, สอบซ่อม ${formatScore(a.score.retakeScore)} / ${a.maxScore}`
                             ) : (
                               <span style={{ color: COLORS.muted, fontWeight: 400 }}>สอบซ่อม: ยังไม่มีคะแนน</span>
                             )}

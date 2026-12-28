@@ -1,4 +1,4 @@
-import { roundHalf } from "./utils";
+import { roundHalf, finalScore } from "./utils";
 import * as XLSX from "xlsx";
 
 function downloadSheet(rows, sheetName, fileName, scoreFormat = false) {
@@ -26,7 +26,7 @@ export function exportSubjectScores(subjectName, students, assignments, scoreByK
     assignments.forEach((a) => {
       const key = `${a.id}_${s.id}`;
       const sc = scoreByKey[key];
-      row[`${a.title} (เต็ม ${a.maxScore})`] = roundHalf(sc?.score) ?? "";
+      row[`${a.title} (เต็ม ${a.maxScore})`] = roundHalf(finalScore(sc?.score, sc?.retakeScore, a.maxScore)) ?? "";
     });
     return row;
   });

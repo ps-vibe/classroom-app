@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { collection, doc, getDoc, getDocs, setDoc, orderBy, query, where, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
 import { theme, cardStyle, btnTeal, inputStyle } from "../theme";
+import { finalScore } from "../utils";
 
 const NUM = /^-?\d+(\.\d{1,2})?$/;
 const STATUS = { assigned: "รอสอบ", started: "กำลังสอบ", submitted: "ส่งแล้ว" };
@@ -226,7 +227,7 @@ export default function RetakeSetup() {
                   <td style={cell}><input type="checkbox" disabled={locked(s.id)} checked={picked.has(s.id)} onChange={() => toggle(s.id)} /></td>
                   <td style={cell}>{s.no}</td>
                   <td style={cell}>{s.prefix}{s.firstName} {s.lastName}</td>
-                  <td style={cell}>{r?.score ?? "-"}{r?.retakeScore != null ? ` → ซ่อม ${r.retakeScore}` : ""}</td>
+                  <td style={cell}>{r?.score ?? "-"}{r?.retakeScore != null ? ` → ซ่อม ${r.retakeScore} → สุทธิ ${finalScore(r.score, r.retakeScore, assignment.maxScore)}` : ""}</td>
                   <td style={cell}>{a ? `${STATUS[a.status] || a.status} (ชุด ${a.setLabel}${a.status === "submitted" ? `, ได้ ${a.retakeScore}` : ""})` : "-"}</td>
                   <td style={cell}>{a && <button onClick={() => reset(s.id)}>รีเซ็ต</button>}</td>
                 </tr>

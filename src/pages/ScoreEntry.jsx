@@ -15,7 +15,8 @@ import { db } from "../firebase";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, btnTeal, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
-import { roundHalf, roundScore, formatScore } from "../utils";
+import { roundHalf, roundScore, formatScore, finalScore } from "../utils";
+import { useUnsavedWarning } from "./examTools";
 
 const emptyRow = { score: "", retake: "" };
 
@@ -53,7 +54,8 @@ export default function ScoreEntry() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-
+  
+  useUnsavedWarning(dirty.size > 0);
   useEffect(() => {
     async function load() {
       try {
@@ -194,6 +196,15 @@ export default function ScoreEntry() {
     setMessage("");
   };
 
+    // เติมคะแนนเต็มเฉพาะช่องว่าง ข้ามแถวที่ล็อก และคนที่ Classroom ระบุว่ายังไม่ส่ง
+  const fillBlankFull = () => {
+    students.forEach((s) => {
+      if (rows[s.id]?.score === "" && !isLocked(s.id) && subm[s.id]?.state !== "not_submitted") {
+        onScore(s.id, String(max));
+      }
+    });
+  };
+  
   const inRange = (value) => {
     const n = Number(value);
     return !isNaN(n) && n >= 0 && n <= max;
@@ -299,6 +310,11 @@ export default function ScoreEntry() {
             <button style={btnTeal} onClick={save} disabled={busy || dirty.size === 0}>
               {busy ? "กำลังบันทึก..." : `บันทึกคะแนน${dirty.size ? ` (${dirty.size} รายการที่แก้)` : ""}`}
             </button>
+            {!isExam && (
+              <button style={{ ...btnSecondary, marginLeft: 8 }} onClick={fillBlankFull} disabled={busy}>
+                ให้เต็มช่องที่ว่าง
+              </button>
+            )}
             {hasItemTotals && (
               <button style={{ ...btnSecondary, marginLeft: 8 }} onClick={fillFromItems} disabled={busy}>
                 ใส่คะแนนจากรายข้อ
@@ -352,6 +368,21 @@ export default function ScoreEntry() {
                           }}
                         />{" "}
                         / {max}
+                        {!isExam && !locked && (
+                          <span style={{ marginLeft: 10, whiteSpace: "nowrap" }}>
+                            {[["เต็ม", max], ["ครึ่ง", roundScore(max / 2, max)], ["ไม่ส่ง", 0]].map(([label, v]) => (
+                              <button
+                                key={label}
+                                type="button"
+                                style={{ ...btnSecondary, padding: "4px 8px", fontSize: 12, marginRight: 4 }}
+                                onClick={() => onScore(s.id, String(v))}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </span>
+                        )}
+
                         {fromRubric && (
                           <div style={{ fontSize: 12, color: theme.muted, marginTop: 4 }}>
                             {locked ? (
@@ -403,16 +434,21 @@ export default function ScoreEntry() {
                       {isExam && (
                         <td style={cell}>
                           {low ? (
-                            <input
-                              type="number"
-                              min="0"
-                              max={max}
-                              step="0.5"
-                              placeholder="คะแนนซ่อม"
-                              value={r.retake}
-                              onChange={(e) => updateRow(s.id, { retake: e.target.value })}
-                              style={{ ...inputStyle, width: 90, padding: 6 }}
-                            />
+                            <>
+                              <input
+                                type="number"
+                                min="0"
+                                max={max}
+                                step="0.5"
+                                placeholder="คะแนนซ่อม"
+                                value={r.retake}
+                                onChange={(e) => updateRow(s.id, { retake: e.target.value })}
+                                style={{ ...inputStyle, width: 90, padding: 6 }}
+                              />
+                              {r.retake !== "" && (
+                                <div style={{ fontSize: 12 }}>สุทธิ {formatScore(finalScore(r.score, r.retake, max))}</div>
+                              )}
+                            </>
                           ) : (
                             "-"
                           )}

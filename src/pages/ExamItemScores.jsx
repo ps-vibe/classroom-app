@@ -312,7 +312,7 @@ export default function ExamItemScores() {
         </p>
       )}
 
-      {items.length > 0 && !hasSubjective && (
+      {items.length > 0 && hasSubjective && (
         <div style={{ ...cardStyle, marginBottom: 16, borderColor: "#FCD34D", background: "#FFFBEB", fontSize: 14 }}>
           ข้อสอบนี้มีข้ออัตนัย ให้กรอกคะแนนที่หน้า{" "}
           <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/assignment/${assignmentId}/exam-scoring`}>
@@ -322,7 +322,7 @@ export default function ExamItemScores() {
         </div>
       )}
 
-      {items.length > 0 && (
+      {items.length > 0 && !hasSubjective && (
         <>
           <div style={{ ...cardStyle, marginBottom: 16 }}>
             <h3 style={{ marginTop: 0, fontSize: 15 }}>1. ดาวน์โหลดแม่แบบ</h3>
