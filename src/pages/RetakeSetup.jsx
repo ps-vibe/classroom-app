@@ -97,7 +97,10 @@ export default function RetakeSetup() {
         const j = JSON.parse(await f.text());
         const msg = checkSet(j);
         if (msg) return setError(`${f.name}: ${msg}`);
-        const label = (j.set.variant || String.fromCharCode(65 + letter)).trim().toUpperCase().slice(0, 4);
+        const fromName = f.name.match(/^\s*([A-Za-z])(?=[\s_.\-(]|$)/)?.[1];
+        const variant = String(j.set.variant || "").trim();
+        const fromFile = /^[A-Za-z]$/.test(variant) ? variant : "";
+        const label = (fromName || fromFile || String.fromCharCode(65 + letter)).toUpperCase();
         letter++;
         if (out[label]) return setError(`ชื่อชุด "${label}" ซ้ำกัน (${f.name})`);
         Object.assign(imgs, j.imageData || {});
