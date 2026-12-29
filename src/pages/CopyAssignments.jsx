@@ -5,6 +5,7 @@ import { db } from "../firebase";
 import { typeLabel } from "../constants";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
+import { sortAssignments } from "../sortUtils";
 
 export default function CopyAssignments() {
   const { classroomId, subjectId } = useParams();
@@ -99,6 +100,7 @@ export default function CopyAssignments() {
             type: v.type,
             maxScore: v.maxScore,
             dueDate: v.dueDate || "",
+            order: v.order,
             rubric: rubric.length > 0 ? rubric : null,
             itemCfg,
             retakeSets: rp.exists() ? rp.data().sets : null,
@@ -106,9 +108,9 @@ export default function CopyAssignments() {
           };
         })
       );
-      list.sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
-      setItems(list);
-      setPicked(new Set(list.filter((a) => !isDup(a)).map((a) => a.id)));
+      const sorted = sortAssignments(list);
+      setItems(sorted);
+      setPicked(new Set(sorted.filter((a) => !isDup(a)).map((a) => a.id)));
     } catch {
       setError("โหลดใบงานของวิชาต้นทางไม่สำเร็จ");
     } finally {
@@ -140,6 +142,7 @@ export default function CopyAssignments() {
   };
 
   const copy = async () => {
+    // items เรียงตามลำดับของวิชาต้นทางอยู่แล้ว
     const chosen = (items || []).filter((a) => picked.has(a.id));
     if (chosen.length === 0) {
       setError("เลือกใบงานอย่างน้อย 1 ใบ");
@@ -157,6 +160,18 @@ export default function CopyAssignments() {
     let done = 0;
     try {
       const targetCol = collection(db, "classrooms", classroomId, "subjects", subjectId, "assignments");
+
+      // ถ้าฝั่งใดฝั่งหนึ่งเคยจัดลำดับไว้ ให้ใบที่คัดลอกต่อท้ายใบงานเดิมตามลำดับต้นทาง
+      const targetSnap = await getDocs(targetCol);
+      const current = sortAssignments(targetSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      const useOrder = [...current, ...chosen].some((a) => typeof a.order === "number");
+      if (useOrder && current.length > 0) {
+        const renumber = writeBatch(db);
+        current.forEach((a, i) => renumber.update(doc(targetCol, a.id), { order: i }));
+        await renumber.commit();
+      }
+      let nextOrder = current.length;
+
       for (const a of chosen) {
         if (a.retakeSets) await copyImages(a);
         const batch = writeBatch(db);
@@ -167,6 +182,7 @@ export default function CopyAssignments() {
           maxScore: a.maxScore,
           dueDate: newDue || a.dueDate || "",
           createdAt: serverTimestamp(),
+          ...(useOrder ? { order: nextOrder } : {}),
         });
         if (a.rubric) {
           batch.set(doc(ref, "rubric", "config"), { criteria: a.rubric, updatedAt: serverTimestamp() });
@@ -182,6 +198,7 @@ export default function CopyAssignments() {
           });
         }
         await batch.commit();
+        nextOrder += 1;
         done += 1;
         setExisting((prev) => [...prev, { title: a.title, type: a.type }]);
         setPicked((prev) => {

@@ -16,6 +16,7 @@ import { LEVEL_LABEL } from "../rubricUtils";
 import { fmtDate, todayLocal } from "../dateUtils";
 import { formatScore, finalScore } from "../utils";
 import Pp5Card from "../Pp5Card";
+import { sortAssignments } from "../sortUtils";
 
 const STATUS_LABEL = { late: "สาย", leave: "ลา", absent: "ขาด" };
 const COLORS = {
@@ -102,16 +103,16 @@ export default function StudentHome() {
         const grouped = {};
         for (const subj of subjList) {
           const aSnap = await getDocs(
-            query(
-              collection(db, "classrooms", classroomId, "subjects", subj.id, "assignments"),
-              orderBy("dueDate")
-            )
+            collection(db, "classrooms", classroomId, "subjects", subj.id, "assignments")
           );
-          const list = aSnap.docs.map((d) => ({
-            id: d.id,
-            ...d.data(),
-            score: scoreByAssignment[d.id] || null,
-          }));
+          const list = sortAssignments(
+            aSnap.docs.map((d) => ({
+              id: d.id,
+              ...d.data(),
+              score: scoreByAssignment[d.id] || null,
+            }))
+          );
+
           // ใบงานที่ให้คะแนนตามเกณฑ์แล้ว: ดึงชื่อเกณฑ์มาแสดงคู่กับระดับของนักเรียน
           await Promise.all(
             list.map(async (a) => {

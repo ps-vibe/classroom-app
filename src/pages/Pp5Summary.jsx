@@ -20,6 +20,7 @@ import { theme, cardStyle, btnSecondary, btnTeal } from "../theme";
 import { fmtDate, fmtDateTime, todayLocal } from "../dateUtils";
 import { roundHalf, formatScore, finalScore } from "../utils";
 import { conductTotal } from "../conductUtils";
+import { sortAssignments } from "../sortUtils";
 
 // ---------- โครงสร้างช่องตาม ปพ.5 (รวม 100 คะแนน) ----------
 const DOC_TOTAL = 20; // ช่องเอกสาร/ใบงานรวมกันในแต่ละส่วนเก็บคะแนน (ไม่รวมสอบย่อย)
@@ -753,7 +754,7 @@ export default function Pp5Summary() {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((a) => {
+                {sortAssignments(assignments).map((a) => {
                 const ov = overrides[a.id];
                 const ovValid = ov === "none" || (ov && SLOT_BY_ID[ov]);
                 const isExamLike = a.type === "midterm" || a.type === "final";

@@ -7,10 +7,10 @@ import {
   collection,
   getDocs,
   onSnapshot,
-  orderBy,
   query,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
@@ -18,6 +18,7 @@ import { deleteAssignmentCascade } from "../deleteUtils";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnDanger, btnTeal, inputStyle } from "../theme";
 import { exportSubjectScores } from "../exportUtils";
 import { fmtDate } from "../dateUtils";
+import { sortAssignments } from "../sortUtils";
 
 const emptyForm = { title: "", type: "worksheet", maxScore: "", dueDate: "" };
 
@@ -30,6 +31,7 @@ export default function SubjectDetail() {
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [moving, setMoving] = useState(false);
   const colRef = collection(db, "classrooms", classroomId, "subjects", subjectId, "assignments");
 
   const handleExport = async () => {
@@ -62,15 +64,35 @@ export default function SubjectDetail() {
   }, [classroomId, subjectId]);
 
   useEffect(() => {
-    const q = query(colRef, orderBy("dueDate"));
     const unsub = onSnapshot(
-      q,
-      (snap) => setAssignments(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      colRef,
+      (snap) => setAssignments(sortAssignments(snap.docs.map((d) => ({ id: d.id, ...d.data() })))),
       () => setError("โหลดข้อมูลใบงานไม่สำเร็จ")
     );
     return unsub;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classroomId, subjectId]);
+
+  // สลับตำแหน่งกับงานข้างเคียง แล้วบันทึกลำดับของทุกงาน (step: -1 = ขึ้น, 1 = ลง)
+  const move = async (index, step) => {
+    const target = index + step;
+    if (target < 0 || target >= assignments.length) return;
+    const next = [...assignments];
+    [next[index], next[target]] = [next[target], next[index]];
+    setMoving(true);
+    setError("");
+    try {
+      const batch = writeBatch(db);
+      next.forEach((a, i) => {
+        if (a.order !== i) batch.update(doc(colRef, a.id), { order: i });
+      });
+      await batch.commit();
+    } catch {
+      setError("บันทึกลำดับไม่สำเร็จ");
+    } finally {
+      setMoving(false);
+    }
+  };
 
   const change = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const resetForm = () => {
@@ -89,10 +111,7 @@ export default function SubjectDetail() {
     const data = { title: form.title.trim(), type: form.type, maxScore, dueDate: form.dueDate };
     try {
       if (editingId) {
-        await updateDoc(
-          doc(db, "classrooms", classroomId, "subjects", subjectId, "assignments", editingId),
-          data
-        );
+        await updateDoc(doc(colRef, editingId), data);
       } else {
         await addDoc(colRef, { ...data, createdAt: serverTimestamp() });
       }
@@ -121,66 +140,78 @@ export default function SubjectDetail() {
     }
   };
 
-  const assignmentBase = (a) => `/teacher/classroom/${classroomId}/subject/${subjectId}/assignment/${a.id}`;
+  const roomBase = `/teacher/classroom/${classroomId}`;
+  const subjectBase = `${roomBase}/subject/${subjectId}`;
+  const assignmentBase = (a) => `${subjectBase}/assignment/${a.id}`;
   const linkBtn = { ...btnSecondary, textDecoration: "none", display: "inline-block" };
+  const tealBtn = { ...btnTeal, textDecoration: "none", display: "inline-block" };
+  const menuBtn = { ...linkBtn, width: "100%", boxSizing: "border-box", textAlign: "left" };
+  const arrowBtn = (disabled) => ({
+    ...btnSecondary,
+    padding: "4px 10px",
+    opacity: disabled ? 0.35 : 1,
+    cursor: disabled ? "default" : "pointer",
+  });
+
+  // ปุ่มด้านบน แยกเป็นหมวด อยากย้ายปุ่มไหนก็ย้ายบรรทัดในรายการนี้
+  const menu = [
+    {
+      title: "การเข้าเรียน",
+      links: [
+        ["เช็คคาบเรียน", `${subjectBase}/attendance`],
+        ["เช็คชื่อด้วย QR", `${subjectBase}/attendance/qr`],
+        ["สรุปการเข้าเรียน", `${subjectBase}/attendance/summary`],
+      ],
+    },
+    {
+      title: "คะแนนและรายงาน",
+      links: [
+        ["คะแนนจิตพิสัย", `${subjectBase}/conduct`],
+        ["สรุปคะแนน ปพ.5", `${subjectBase}/pp5`],
+        ["นักเรียนที่ควรติดตาม", `${roomBase}/risk`],
+      ],
+    },
+    {
+      title: "จัดการใบงาน",
+      links: [
+        ["คัดลอกใบงานจากห้องอื่น", `${subjectBase}/copy-assignments`],
+        ["นำเข้าจาก Google Classroom", `${roomBase}/gc-import`],
+        ["คลังเกณฑ์การให้คะแนน", "/teacher/rubric-criteria"],
+      ],
+    },
+    {
+      title: "ดูแลข้อมูล",
+      links: [
+        ["สำรองข้อมูล", "/teacher/backup"],
+        ["ตรวจหาข้อมูลกำพร้า", "/teacher/cleanup"],
+      ],
+    },
+  ];
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}`} style={{ color: theme.accent, fontSize: 14 }}>
+      <Link to={roomBase} style={{ color: theme.accent, fontSize: 14 }}>
         &larr; กลับไปหน้าห้องเรียน
       </Link>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>วิชา {subject ? subject.name : "..."}</h2>
-        <button style={btnSecondary} onClick={handleExport} disabled={exporting || assignments.length === 0}>
-          {exporting ? "กำลังสร้างไฟล์..." : "ดาวน์โหลดคะแนน (Excel)"}
-        </button>
+      <h2 style={{ margin: "12px 0", fontSize: 20 }}>วิชา {subject ? subject.name : "..."}</h2>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginBottom: 20 }}>
+        {menu.map((group) => (
+          <div key={group.title} style={cardStyle}>
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 10, color: theme.primary }}>{group.title}</div>
+            <div style={{ display: "grid", gap: 6 }}>
+              {group.links.map(([label, to]) => (
+                <Link key={to} to={to} style={menuBtn}>{label}</Link>
+              ))}
+              {group.title === "คะแนนและรายงาน" && (
+                <button style={menuBtn} onClick={handleExport} disabled={exporting || assignments.length === 0}>
+                  {exporting ? "กำลังสร้างไฟล์..." : "ดาวน์โหลดคะแนน (Excel)"}
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
-      <p style={{ margin: "0 0 20px" }}>
-        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance`} style={{ color: theme.accent }}>
-          เช็คคาบเรียน
-        </Link>
-
-        {" · "}
-        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/conduct`} style={{ color: theme.accent }}>
-          คะแนนจิตพิสัย
-        </Link>
-
-        {" · "}
-        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/pp5`} style={{ color: theme.accent }}>
-          สรุปคะแนน ปพ.5
-        </Link>
-
-        {" · "}
-        <Link to="/teacher/rubric-criteria" style={{ color: theme.accent }}>
-          คลังเกณฑ์การให้คะแนน
-        </Link>
-
-        {" · "}
-        <Link to="/teacher/cleanup" style={{ color: theme.accent }}>
-          ตรวจหาข้อมูลกำพร้า
-        </Link>
-
-        {" · "}
-        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/copy-assignments`} style={{ color: theme.accent }}>
-          คัดลอกใบงานจากห้องอื่น
-        </Link>
-
-        {" · "}
-        <Link to="/teacher/backup" style={{ color: theme.accent }}>
-          สำรองข้อมูล
-        </Link>
-
-        {" · "}
-        <Link to={`/teacher/classroom/${classroomId}/risk`} style={{ color: theme.accent }}>
-          นักเรียนที่ควรติดตาม
-        </Link>
-
-        {" · "}
-        <Link to={`/teacher/classroom/${classroomId}/gc-import`} style={{ color: theme.accent }}>
-          นำเข้าจาก Google Classroom
-        </Link>
-
-      </p>
 
       <div style={{ ...cardStyle, marginBottom: 20 }}>
         <h3 style={{ marginTop: 0, fontSize: 15 }}>{editingId ? "แก้ไขใบงาน" : "เพิ่มใบงาน"}</h3>
@@ -206,58 +237,51 @@ export default function SubjectDetail() {
       {assignments.length === 0 && <p style={{ color: theme.muted }}>ยังไม่มีใบงานในวิชานี้</p>}
 
       <div style={{ display: "grid", gap: 12 }}>
-        {assignments.map((a) => (
-          <div key={a.id} style={cardStyle}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 8 }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>
-                  {a.title} <span style={{ color: theme.muted, fontWeight: 400 }}>[{typeLabel(a.type)}]</span>
+        {assignments.map((a, i) => {
+          const isExam = ASSIGNMENT_TYPES.find((t) => t.value === a.type)?.isExam;
+          const first = i === 0;
+          const last = i === assignments.length - 1;
+          return (
+            <div key={a.id} style={cardStyle}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 8 }}>
+                <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                  <div style={{ display: "grid", gap: 4 }}>
+                    <button aria-label="เลื่อนขึ้น" title="เลื่อนขึ้น" style={arrowBtn(first)} disabled={first || moving} onClick={() => move(i, -1)}>▲</button>
+                    <button aria-label="เลื่อนลง" title="เลื่อนลง" style={arrowBtn(last)} disabled={last || moving} onClick={() => move(i, 1)}>▼</button>
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 15 }}>
+                      {a.title} <span style={{ color: theme.muted, fontWeight: 400 }}>[{typeLabel(a.type)}]</span>
+                    </div>
+                    <div style={{ color: theme.muted, fontSize: 13, marginTop: 2 }}>
+                      คะแนนเต็ม {a.maxScore} | กำหนดส่ง {fmtDate(a.dueDate)}
+                    </div>
+                  </div>
                 </div>
-                <div style={{ color: theme.muted, fontSize: 13, marginTop: 2 }}>
-                  คะแนนเต็ม {a.maxScore} | กำหนดส่ง {fmtDate(a.dueDate)}
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <Link to={`${assignmentBase(a)}/scores`} style={tealBtn}>กรอกคะแนน</Link>
+                  {isExam ? (
+                    <>
+                      <Link to={`${assignmentBase(a)}/items`} style={linkBtn}>โครงข้อ/คะแนนรายข้อ</Link>
+                      <Link to={`${assignmentBase(a)}/exam-scoring`} style={linkBtn}>กรอกคะแนนปรนัย/อัตนัย</Link>
+                      <Link to={`${assignmentBase(a)}/analysis`} style={linkBtn}>วิเคราะห์ผลสอบ</Link>
+                      <Link to={`${assignmentBase(a)}/retake`} style={linkBtn}>สอบซ่อม</Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link to={`${assignmentBase(a)}/rubric`} style={linkBtn}>เกณฑ์ประเมิน</Link>
+                      <Link to={`${assignmentBase(a)}/rubric-scoring`} style={tealBtn}>ให้คะแนนตามเกณฑ์</Link>
+                    </>
+                  )}
+                  <button style={btnSecondary} onClick={() => startEdit(a)}>แก้ไข</button>
+                  <button style={btnDanger} onClick={() => remove(a)} disabled={deletingId === a.id}>
+                    {deletingId === a.id ? "กำลังลบ..." : "ลบ"}
+                  </button>
                 </div>
-              </div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Link to={`${assignmentBase(a)}/scores`} style={{ ...btnTeal, textDecoration: "none", display: "inline-block" }}>
-                  กรอกคะแนน
-                </Link>
-
-                {!ASSIGNMENT_TYPES.find((t) => t.value === a.type)?.isExam && (
-                  <>
-                    <Link to={`${assignmentBase(a)}/rubric`} style={linkBtn}>
-                      เกณฑ์ประเมิน
-                    </Link>
-                    <Link to={`${assignmentBase(a)}/rubric-scoring`} style={{ ...btnTeal, textDecoration: "none", display: "inline-block" }}>
-                      ให้คะแนนตามเกณฑ์
-                    </Link>
-                  </>
-                )}
-
-                {ASSIGNMENT_TYPES.find((t) => t.value === a.type)?.isExam && (
-                  <>
-                    <Link to={`${assignmentBase(a)}/items`} style={linkBtn}>
-                      โครงข้อ/คะแนนรายข้อ
-                    </Link>
-                    <Link to={`${assignmentBase(a)}/exam-scoring`} style={linkBtn}>
-                      กรอกคะแนนปรนัย/อัตนัย
-                    </Link>
-                    <Link to={`${assignmentBase(a)}/analysis`} style={linkBtn}>
-                      วิเคราะห์ผลสอบ
-                    </Link>
-                    <Link to={`${assignmentBase(a)}/retake`} style={linkBtn}>
-                      สอบซ่อม
-                    </Link>
-                  </>
-                )}
-
-                <button style={btnSecondary} onClick={() => startEdit(a)}>แก้ไข</button>
-                <button style={btnDanger} onClick={() => remove(a)} disabled={deletingId === a.id}>
-                  {deletingId === a.id ? "กำลังลบ..." : "ลบ"}
-                </button>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
