@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { collection, doc, getDoc, getDocs, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { typeLabel } from "../constants";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
@@ -85,9 +85,10 @@ export default function CopyAssignments() {
       const list = await Promise.all(
         aSnap.docs.map(async (d) => {
           const base = ["classrooms", src.classroomId, "subjects", src.subjectId, "assignments", d.id];
-          const [rb, it] = await Promise.all([
+          const [rb, it, rp] = await Promise.all([
             getDoc(doc(db, ...base, "rubric", "config")),
             getDoc(doc(db, ...base, "itemAnalysis", "config")),
+            getDoc(doc(db, "classrooms", src.classroomId, "retakePapers", d.id)),
           ]);
           const v = d.data();
           const rubric = rb.exists() ? rb.data().criteria || [] : [];
@@ -100,6 +101,8 @@ export default function CopyAssignments() {
             dueDate: v.dueDate || "",
             rubric: rubric.length > 0 ? rubric : null,
             itemCfg,
+            retakeSets: rp.exists() ? rp.data().sets : null,
+            sourceClassroomId: src.classroomId,
           };
         })
       );
@@ -121,6 +124,21 @@ export default function CopyAssignments() {
       return next;
     });
 
+  const copyImages = async (a) => {
+    const ids = new Set();
+    Object.values(a.retakeSets).forEach((set) =>
+      set.items.forEach((item) => {
+        (item.images || []).forEach((im) => im.imageId && ids.add(im.imageId));
+        (item.choices || []).forEach((c) => c.image?.imageId && ids.add(c.image.imageId));
+      })
+    );
+    for (const id of ids) {
+      const snap = await getDoc(doc(db, "classrooms", a.sourceClassroomId, "retakeImages", id));
+      if (!snap.exists()) throw new Error(`ไม่พบรูปข้อสอบซ่อมของ "${a.title}"`);
+      await setDoc(doc(db, "classrooms", classroomId, "retakeImages", id), snap.data());
+    }
+  };
+
   const copy = async () => {
     const chosen = (items || []).filter((a) => picked.has(a.id));
     if (chosen.length === 0) {
@@ -136,38 +154,46 @@ export default function CopyAssignments() {
     setBusy(true);
     setError("");
     setMsg("");
+    let done = 0;
     try {
       const targetCol = collection(db, "classrooms", classroomId, "subjects", subjectId, "assignments");
-      for (let i = 0; i < chosen.length; i += 100) {
+      for (const a of chosen) {
+        if (a.retakeSets) await copyImages(a);
         const batch = writeBatch(db);
-        chosen.slice(i, i + 100).forEach((a) => {
-          const ref = doc(targetCol);
-          batch.set(ref, {
-            title: a.title,
-            type: a.type,
-            maxScore: a.maxScore,
-            dueDate: newDue || a.dueDate || "",
-            createdAt: serverTimestamp(),
-          });
-          if (a.rubric) {
-            batch.set(doc(ref, "rubric", "config"), { criteria: a.rubric, updatedAt: serverTimestamp() });
-          }
-          if (a.itemCfg) {
-            batch.set(doc(ref, "itemAnalysis", "config"), {
-              ...a.itemCfg,
-              updatedAt: serverTimestamp(),
-            });
-          }
+        const ref = doc(targetCol);
+        batch.set(ref, {
+          title: a.title,
+          type: a.type,
+          maxScore: a.maxScore,
+          dueDate: newDue || a.dueDate || "",
+          createdAt: serverTimestamp(),
         });
+        if (a.rubric) {
+          batch.set(doc(ref, "rubric", "config"), { criteria: a.rubric, updatedAt: serverTimestamp() });
+        }
+        if (a.itemCfg) {
+          batch.set(doc(ref, "itemAnalysis", "config"), { ...a.itemCfg, updatedAt: serverTimestamp() });
+        }
+        if (a.retakeSets) {
+          batch.set(doc(db, "classrooms", classroomId, "retakePapers", ref.id), {
+            assignmentId: ref.id,
+            sets: a.retakeSets,
+            updatedAt: serverTimestamp(),
+          });
+        }
         await batch.commit();
+        done += 1;
+        setExisting((prev) => [...prev, { title: a.title, type: a.type }]);
+        setPicked((prev) => {
+          const next = new Set(prev);
+          next.delete(a.id);
+          return next;
+        });
       }
-      const withRubric = chosen.filter((a) => a.rubric).length;
-      const withItems = chosen.filter((a) => a.itemCfg).length;
-      setExisting((prev) => [...prev, ...chosen.map((a) => ({ title: a.title, type: a.type }))]);
-      setPicked(new Set());
-      setMsg(`คัดลอกแล้ว ${chosen.length} ใบ (รวมเกณฑ์ประเมิน ${withRubric} ใบ, โครงข้อสอบ ${withItems} ใบ)`);
+      const withRetake = chosen.filter((a) => a.retakeSets).length;
+      setMsg(`คัดลอกแล้ว ${done} ใบ (มีชุดข้อสอบซ่อม ${withRetake} ใบ)`);
     } catch (e) {
-      setError("คัดลอกไม่สำเร็จ: " + e.message);
+      setError(`คัดลอกได้ ${done} จาก ${chosen.length} ใบ แล้วไม่สำเร็จ: ${e.message}`);
     } finally {
       setBusy(false);
     }
@@ -256,6 +282,7 @@ export default function CopyAssignments() {
                         {a.rubric ? "มีเกณฑ์ประเมิน" : ""}
                         {a.rubric && a.itemCfg ? " · " : ""}
                         {a.itemCfg ? "มีโครงข้อสอบ" : ""}
+                        {a.retakeSets ? ` (มีชุดซ่อม ${Object.keys(a.retakeSets).sort().join("/")})` : ""}
                         {isDup(a) && <span style={{ color: "#B45309" }}> {a.rubric || a.itemCfg ? "· " : ""}มีใบงานชื่อและประเภทเดียวกันในวิชานี้แล้ว</span>}
                       </span>
                     </span>
