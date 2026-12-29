@@ -101,9 +101,12 @@ export default function ClassroomDetail() {
         &larr; กลับไปหน้าห้องเรียน
       </Link>
       <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>ห้อง {room ? room.name : "..."}</h2>
-      <p style={{ margin: "0 0 20px" }}>
+      <p style={{ margin: "0 0 20px", display: "flex", gap: 16, flexWrap: "wrap" }}>
         <Link to={`/teacher/classroom/${classroomId}/students`} style={{ color: theme.accent }}>
           จัดการรายชื่อนักเรียน
+        </Link>
+        <Link to={`/teacher/classroom/${classroomId}/retake-list`} style={{ color: theme.accent }}>
+          รายชื่อสอบซ่อมทุกวิชา
         </Link>
       </p>
 
@@ -143,8 +146,7 @@ export default function ClassroomDetail() {
       <div style={{ display: "grid", gap: 12 }}>
         {visibleSubjects.map((s) => (
           <div key={s.id} style={{ ...cardStyle, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-            <Link
-              to={`/teacher/classroom/${classroomId}/subject/${s.id}`}
+            <Link to={`/teacher/classroom/${classroomId}/subject/${s.id}`}
               style={{ fontWeight: 700, fontSize: 16, color: theme.primary, textDecoration: "none" }}
             >
               {s.code ? `${s.code} ` : ""}

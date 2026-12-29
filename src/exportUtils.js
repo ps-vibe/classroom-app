@@ -20,7 +20,7 @@ export function exportSubjectScores(subjectName, students, assignments, scoreByK
   const rows = students.map((s) => {
     const row = {
       เลขที่: s.no,
-      รหัสประจำตัว: s.studentCode,
+      รหัสประจำตัว: s.studentCode || s.id,
       "ชื่อ-นามสกุล": `${s.prefix}${s.firstName} ${s.lastName}`,
     };
     assignments.forEach((a) => {

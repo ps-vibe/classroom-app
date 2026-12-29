@@ -10,6 +10,7 @@ import Students from "./pages/Students";
 import ScoreEntry from "./pages/ScoreEntry";
 import ExamItems from "./pages/ExamItems";
 import RetakeSetup from "./pages/RetakeSetup";
+import RetakeList from "./pages/RetakeList";
 import StudentRetake from "./pages/StudentRetake";
 import ExamItemScores from "./pages/ExamItemScores";
 import RubricLibrary from "./pages/RubricLibrary";
@@ -24,7 +25,6 @@ import ClassroomImport from "./pages/ClassroomImport";
 import ExamScoring from "./pages/ExamScoring";
 import ConductEntry from "./pages/ConductEntry";
 import Pp5Summary from "./pages/Pp5Summary";
-
 import AttendanceEntry from "./pages/AttendanceEntry";
 import AttendanceQR from "./pages/AttendanceQR";
 import AttendanceSummary from "./pages/AttendanceSummary";
@@ -75,8 +75,8 @@ export default function App() {
           <Route path="classroom/:classroomId/risk" element={<AtRiskStudents />} />
           <Route path="classroom/:classroomId/gc-import" element={<ClassroomImport />} />
           <Route path="classroom/:classroomId/subject/:subjectId/assignment/:assignmentId/exam-scoring" element={<ExamScoring />} />
-          
           <Route path="classroom/:classroomId/subject/:subjectId/assignment/:assignmentId/retake" element={<RetakeSetup />} />
+          <Route path="classroom/:classroomId/retake-list" element={<RetakeList />} />
 
         </Route>
       )}

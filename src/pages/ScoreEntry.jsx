@@ -156,9 +156,7 @@ export default function ScoreEntry() {
 
   const onScore = (code, value) => {
     if (isLocked(code)) return;
-    const patch = { score: value };
-    if (!belowHalf(value)) patch.retake = "";
-    updateRow(code, patch);
+    updateRow(code, { score: value });
   };
 
   const unlockRow = (code) => {
@@ -234,7 +232,7 @@ export default function ScoreEntry() {
           const r = rows[code];
           if (!r) return;
           const ref = doc(db, "classrooms", classroomId, "scores", `${assignmentId}_${code}`);
-          const empty = r.score === "" && r.retake === "";
+          const empty = r.score === "";
           if (empty && !rubricSet.has(code)) {
             batch.delete(ref);
           } else {
@@ -246,7 +244,7 @@ export default function ScoreEntry() {
                 subjectId,
                 studentCode: code,
                 score: r.score === "" ? null : roundScore(r.score, max),
-                retakeScore: r.retake === "" ? null : roundScore(r.retake, max),
+            retake: r.retake === "" || !belowHalf(r.score) ? "" : String(roundScore(r.retake, max)),
                 updatedAt: serverTimestamp(),
               },
               { merge: true }

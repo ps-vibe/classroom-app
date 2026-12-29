@@ -6,6 +6,7 @@ import { db } from "../firebase";
 import { ASSIGNMENT_TYPES } from "../constants";
 import { theme, cardStyle, btnSecondary, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
+import { finalScore } from "../utils";
 
 const round1 = (n) => Math.round(n * 10) / 10;
 const todayLocal = () => {
@@ -138,7 +139,7 @@ export default function AtRiskStudents() {
 
           if (a.dueDate && a.dueDate < today) {
             if (has) {
-              sumScore += Number(sc.score);
+              sumScore += Number(finalScore(sc.score, sc.retakeScore, max));
               sumMax += max;
             } else if (!turnedIn) {
               missingList.push({ subject: subj.name, title: a.title, viaGc: !!sb });
@@ -231,7 +232,7 @@ export default function AtRiskStudents() {
           <div style={{ ...cardStyle, marginBottom: 16, fontSize: 14, display: "grid", gap: 10 }}>
             <div>
             ค้างส่งงานตั้งแต่<input type="number" min="1" value={missingMin} onChange={(e) => setMissingMin(e.target.value)} style={numInput} />งาน
-              · ส่งช้าตั้งแต่<input type="number" min="1" value={lateMin} onChange={(e) => setLateMin(e.target.value)} style={numInput} />วัน
+              · ส่งช้าตั้งแต่<input type="number" min="1" value={lateMin} onChange={(e) => setLateMin(e.target.value)} style={numInput} />งาน
               · เข้าเรียนต่ำกว่า<input type="number" min="0" max="100" value={attMin} onChange={(e) => setAttMin(e.target.value)} style={numInput} />%
               · คะแนนต่ำกว่า<input type="number" min="0" max="100" value={scoreMin} onChange={(e) => setScoreMin(e.target.value)} style={numInput} />%
             </div>

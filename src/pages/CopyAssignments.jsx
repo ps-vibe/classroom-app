@@ -154,8 +154,7 @@ export default function CopyAssignments() {
           }
           if (a.itemCfg) {
             batch.set(doc(ref, "itemAnalysis", "config"), {
-              items: a.itemCfg.items,
-              totalMax: a.itemCfg.totalMax ?? null,
+              ...a.itemCfg,
               updatedAt: serverTimestamp(),
             });
           }
