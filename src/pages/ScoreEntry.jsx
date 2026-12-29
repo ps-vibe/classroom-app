@@ -134,6 +134,10 @@ export default function ScoreEntry() {
 
   const max = assignment.maxScore;
   const isExam = !!ASSIGNMENT_TYPES.find((t) => t.value === assignment.type)?.isExam;
+  // คะแนนขั้นต่ำ 60% ปัดขึ้นเป็นจำนวนเต็มหรือ .5 (จะได้ไม่ต่ำกว่า 60%)
+  const minScore = Math.ceil(max * 0.6 * 2 - 1e-9) / 2;
+  const middleButton =
+    assignment.type === "project" ? ["ครึ่ง", roundScore(max / 2, max)] : ["60%", minScore];
   const hasItemTotals = isExam && Object.keys(itemTotals).length > 0;
   const hasSubm = Object.keys(subm).length > 0;
   const belowHalf = (score) => isExam && score !== "" && Number(score) < max / 2;
@@ -368,7 +372,7 @@ export default function ScoreEntry() {
                         / {max}
                         {!isExam && !locked && (
                           <span style={{ marginLeft: 10, whiteSpace: "nowrap" }}>
-                            {[["เต็ม", max], ["ครึ่ง", roundScore(max / 2, max)], ["ไม่ส่ง", 0]].map(([label, v]) => (
+                            {[["เต็ม", max], middleButton, ["ไม่ส่ง", 0]].map(([label, v]) => (
                               <button
                                 key={label}
                                 type="button"
