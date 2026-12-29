@@ -487,7 +487,7 @@ export default function ExamScoring() {
   );
 
   return (
-    <div>
+        <div style={{ width: "calc(100vw - 32px)", marginLeft: "calc(50% - 50vw + 16px)" }}>
       <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
         &larr; กลับไปหน้าวิชา
       </Link>

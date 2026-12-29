@@ -2,8 +2,8 @@ import { theme, cardStyle, btnSecondary } from "../theme";
 
 // ตารางกรอกปรนัย: ค่าที่เก็บยังเป็นคะแนนเหมือนเดิม (ถูก = คะแนนเต็มของข้อ, ผิด = 0, ว่าง = "")
 export default function ObjectiveGrid({ students, items, getO, setO, nameOf }) {
-  const cell = { border: `1px solid ${theme.border}`, padding: 6, textAlign: "center" };
-  const small = { ...btnSecondary, padding: "2px 8px", fontSize: 12 };
+  const cell = { border: `1px solid ${theme.border}`, padding: "4px 2px", textAlign: "center", fontSize: 13 };
+  const small = { ...btnSecondary, padding: "4px 6px", fontSize: 12 };
 
   const stateOf = (v, max) => {
     if (v === "") return "blank";
@@ -40,9 +40,9 @@ export default function ObjectiveGrid({ students, items, getO, setO, nameOf }) {
   const toggle = (sid, it) =>
     setO(sid, it.no, stateOf(getO(sid, it.no), it.maxScore) === "right" ? "0" : String(it.maxScore));
 
-  const fillRow = (sid) =>
+  const fillRow = (sid, right) =>
     items.forEach((it) => {
-      if (getO(sid, it.no) === "") setO(sid, it.no, String(it.maxScore));
+      if (getO(sid, it.no) === "") setO(sid, it.no, right ? String(it.maxScore) : "0");
     });
 
   const clearRow = (sid) =>
@@ -61,7 +61,7 @@ export default function ObjectiveGrid({ students, items, getO, setO, nameOf }) {
     <div style={{ marginTop: 12 }}>
       <p style={{ margin: "0 0 8px", fontSize: 13, color: theme.muted }}>
         กดช่องเพื่อสลับ ✓ / ✗ หรือกดแป้น 1 = ถูก, 0 = ผิด แล้วจะเลื่อนไปช่องถัดไปเอง (Backspace = ล้าง)
-        ปุ่ม “ถูกที่เหลือ” เติม ✓ ให้ช่องว่างของคนนั้น จึงกดเฉพาะข้อผิดก่อนแล้วค่อยกดปุ่มนี้ได้
+        ปุ่ม “ถูกที่เหลือ” และ “ผิดที่เหลือ” เติมเฉพาะช่องว่างของคนนั้น
       </p>
       <div style={{ ...cardStyle, overflowX: "auto", padding: 0 }}>
         <table style={{ borderCollapse: "collapse", width: "100%" }}>
@@ -72,8 +72,8 @@ export default function ObjectiveGrid({ students, items, getO, setO, nameOf }) {
               <th style={cell}>ทั้งแถว</th>
               {items.map((it) => (
                 <th key={it.no} style={cell}>
-                  ข้อ {it.no}
-                  <div style={{ fontWeight: 400, fontSize: 11, color: theme.muted }}>เต็ม {it.maxScore}</div>
+                  {it.no}
+                  <div style={{ fontWeight: 400, fontSize: 11, color: theme.muted }}>({it.maxScore})</div>
                 </th>
               ))}
               <th style={cell}>ถูก (ข้อ)</th>
@@ -91,7 +91,8 @@ export default function ObjectiveGrid({ students, items, getO, setO, nameOf }) {
                   <td style={cell}>{s.no}</td>
                   <td style={{ ...cell, textAlign: "left", whiteSpace: "nowrap" }}>{nameOf(s)}</td>
                   <td style={{ ...cell, whiteSpace: "nowrap" }}>
-                    <button type="button" style={small} onClick={() => fillRow(s.id)}>ถูกที่เหลือ</button>{" "}
+                    <button type="button" style={small} onClick={() => fillRow(s.id, true)}>ถูกที่เหลือ</button>{" "}
+                    <button type="button" style={small} onClick={() => fillRow(s.id, false)}>ผิดที่เหลือ</button>{" "}
                     <button type="button" style={small} onClick={() => clearRow(s.id)}>ล้าง</button>
                   </td>
                   {items.map((it, c) => {
@@ -106,8 +107,10 @@ export default function ObjectiveGrid({ students, items, getO, setO, nameOf }) {
                           onClick={() => toggle(s.id, it)}
                           onKeyDown={(e) => onKey(e, s.id, it, r, c)}
                           style={{
-                            width: 40,
-                            height: 36,
+                            width: "100%",
+                            minWidth: 28,
+                            height: 34,
+                            padding: 0,
                             border: `1px solid ${theme.border}`,
                             borderRadius: 8,
                             fontSize: 16,
