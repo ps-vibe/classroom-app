@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { typeLabel } from "../constants";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
 import { sortAssignments } from "../sortUtils";
+import PageHeader from "../PageHeader";
 
 export default function CopyAssignments() {
   const { classroomId, subjectId } = useParams();
@@ -218,13 +219,13 @@ export default function CopyAssignments() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>คัดลอกใบงานจากห้องอื่น</h2>
-      <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
-        คัดลอกมาเป็นวิชา {subject?.name || "..."} ของห้องนี้ ไม่คัดลอกคะแนนนักเรียน
-      </p>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        eyebrow={subject?.name}
+        title="คัดลอกใบงานจากห้องอื่น"
+        subtitle="ไม่คัดลอกคะแนนนักเรียน"
+      />
 
       {loading && <p style={{ color: theme.muted }}>กำลังโหลดรายการห้องและวิชา...</p>}
       {error && <p style={{ color: theme.danger }}>{error}</p>}

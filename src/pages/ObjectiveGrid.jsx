@@ -66,7 +66,7 @@ export default function ObjectiveGrid({ students, items, getO, setO, nameOf }) {
       <div style={{ ...cardStyle, overflowX: "auto", padding: 0 }}>
         <table style={{ borderCollapse: "collapse", width: "100%" }}>
           <thead>
-            <tr style={{ background: "#F9FAFB" }}>
+            <tr style={{ background: theme.headBg }}>
               <th style={cell}>เลขที่</th>
               <th style={{ ...cell, textAlign: "left" }}>ชื่อ-นามสกุล</th>
               <th style={cell}>ทั้งแถว</th>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { DEFAULT_LATE_DAYS, WORKSHEET_CRITERIA } from "../rubricUtils";
@@ -285,12 +286,11 @@ export default function RubricSetup() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>
-        เกณฑ์การประเมิน{assignment ? `: ${assignment.title}` : ""}
-      </h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>เกณฑ์การประเมิน{assignment ? `: ${assignment.title}` : ""}</>}
+      />
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
         {assignment ? `ประเภท ${typeLabel(assignment.type)} · ` : ""}เลือกเกณฑ์จากคลังและกำหนดน้ำหนัก (รวม 100%) คะแนนเต็มของงานนี้ {maxScore || "-"} คะแนน
       </p>

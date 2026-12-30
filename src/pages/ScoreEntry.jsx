@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   collection,
   doc,
@@ -12,6 +12,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, btnTeal, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
@@ -285,13 +286,14 @@ export default function ScoreEntry() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>
-        {assignment.title} <span style={{ color: theme.muted, fontWeight: 400, fontSize: 16 }}>[{typeLabel(assignment.type)}]</span>
-      </h2>
-      <p style={{ color: theme.muted, marginBottom: 8 }}>คะแนนเต็ม {max} | กำหนดส่ง {fmtDate(assignment.dueDate)}</p>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        eyebrow={typeLabel(assignment.type)}
+        title={assignment.title}
+        subtitle={`คะแนนเต็ม ${max} | กำหนดส่ง ${fmtDate(assignment.dueDate)}`}
+      />
+
       {rubricCount > 0 && (
         <p style={{ fontSize: 13, color: theme.muted, marginBottom: 8 }}>
           🔒 {rubricCount} คนมีคะแนนที่คำนวณจากเกณฑ์ ช่องคะแนนถูกล็อกไว้ ถ้าต้องแก้ให้ไปแก้ที่หน้า "ให้คะแนนตามเกณฑ์"
@@ -329,7 +331,7 @@ export default function ScoreEntry() {
           <div style={{ ...cardStyle, overflowX: "auto", padding: 0, marginTop: 12 }}>
             <table style={{ borderCollapse: "collapse", width: "100%" }}>
               <thead>
-                <tr style={{ background: "#F9FAFB" }}>
+                <tr style={{ background: theme.headBg }}>
                   <th style={cell}>เลขที่</th>
                   <th style={cell}>ชื่อ-นามสกุล</th>
                   <th style={cell}>คะแนน</th>

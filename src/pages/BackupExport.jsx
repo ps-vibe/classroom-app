@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { fmtDate, fmtDateTime } from "../dateUtils";
 import { roundHalf } from "../utils";
@@ -313,8 +313,11 @@ export default function BackupExport() {
 
   return (
     <div>
-      <Link to="/teacher" style={{ color: theme.accent, fontSize: 14 }}>&larr; กลับหน้าหลัก</Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>สำรองข้อมูล</h2>
+      <PageHeader
+        back="/teacher"
+        backLabel="กลับหน้าหลัก"
+        title={<>สำรองข้อมูล</>}
+      />
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
         ดาวน์โหลดข้อมูลห้องเรียนเก็บไว้เป็นไฟล์ในเครื่องของคุณ แนะนำให้สำรองทุกเดือน และก่อนลบห้องหรือสิ้นภาคเรียน
       </p>

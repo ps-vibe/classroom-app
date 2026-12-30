@@ -14,7 +14,8 @@ export const theme = {
   tealHover: "#0F766E",
   success: "#166534",
   successBg: "#F0FDF4",
-  radius: 14,
+  radius: 16,
+  headBg: "#EEF2F7",
 };
 
 export const cardStyle = {
@@ -22,7 +23,7 @@ export const cardStyle = {
   borderRadius: theme.radius,
   border: `1px solid ${theme.border}`,
   padding: "20px",
-  boxShadow: "none",
+  boxShadow: "0 2px 10px rgba(30,58,95,0.07)",
 };
 
 export const pageStyle = {
@@ -82,4 +83,5 @@ export const inputStyle = {
   border: `1px solid ${theme.border}`,
   fontSize: 14,
   outline: "none",
+  background: "#fff",
 };

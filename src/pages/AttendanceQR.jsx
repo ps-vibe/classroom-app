@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import {
   collection,
@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
 
@@ -169,10 +170,11 @@ export default function AttendanceQR() {
 
     return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าเช็คคาบเรียน
-      </Link>
-      <h2 style={{ margin: "12px 0 20px", fontSize: 20 }}>เช็คคาบเรียนด้วย QR</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance`}
+        backLabel="กลับไปหน้าเช็คคาบเรียน"
+        title="เช็คคาบเรียนด้วย QR"
+      />
 
       {!session?.active && (
         <div style={{ ...cardStyle, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-end" }}>

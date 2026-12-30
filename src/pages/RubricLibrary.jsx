@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { addDoc, collection, deleteDoc, doc, getDocs, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnDanger, inputStyle } from "../theme";
 import { LEVELS, LEVEL_LABEL, DEFAULT_LATE_DAYS, lateText, PROJECT_CRITERIA, WORKSHEET_CRITERIA } from "../rubricUtils";
 
@@ -190,8 +190,11 @@ export default function RubricLibrary() {
 
   return (
     <div>
-      <Link to="/teacher" style={{ color: theme.accent, fontSize: 14 }}>&larr; กลับหน้าหลัก</Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>คลังเกณฑ์การให้คะแนน</h2>
+      <PageHeader
+        back="/teacher"
+        backLabel="กลับหน้าหลัก"
+        title={<>คลังเกณฑ์การให้คะแนน</>}
+      />
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
         เกณฑ์ละ 4 ระดับ ใช้ซ้ำได้ทุกโปรเจกต์ ระดับ 4 ดีมาก · 3 ดี · 2 พอใช้ · 1 ปรับปรุง
       </p>

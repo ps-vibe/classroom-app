@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
 
@@ -205,18 +206,21 @@ export default function AttendanceEntry() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>เช็คคาบเรียน วิชา {subject ? subject.name : "..."}</h2>
-      <p style={{ margin: "0 0 16px", display: "flex", gap: 16, flexWrap: "wrap" }}>
-        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance/qr`} style={{ color: theme.accent }}>
-          เช็คคาบเรียนด้วย QR
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        eyebrow={subject?.name}
+        title="เช็คคาบเรียน"
+      />
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance/qr`} style={{ ...btnSecondary, textDecoration: "none" }}>
+          📱 เช็คชื่อด้วย QR
         </Link>
-        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance/summary`} style={{ color: theme.accent }}>
-          สรุปการเข้าเรียนรายคน
+        <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance/summary`} style={{ ...btnSecondary, textDecoration: "none" }}>
+          📅 สรุปการเข้าเรียนรายคน
         </Link>
-      </p>
+      </div>
 
       <div style={{ ...cardStyle, marginBottom: 16, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
         <label style={{ fontSize: 14 }}>
@@ -269,7 +273,7 @@ export default function AttendanceEntry() {
             <div style={{ ...cardStyle, overflowX: "auto", padding: 0, marginTop: 12 }}>
               <table style={{ borderCollapse: "collapse", width: "100%" }}>
                 <thead>
-                  <tr style={{ background: "#F9FAFB" }}>
+                  <tr style={{ background: theme.headBg }}>
                     <th style={cell}>เลขที่</th>
                     <th style={cell}>ชื่อ-นามสกุล</th>
                     <th style={cell}>สถานะ</th>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { collection, doc, getDoc, getDocs, orderBy, query, where } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle } from "../theme";
 import { exportAttendanceSummary } from "../exportUtils";
 import { fmtDate } from "../dateUtils";
@@ -75,10 +76,13 @@ export default function AttendanceSummary() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าเช็คคาบเรียน
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>สรุปการเข้าเรียน วิชา {subject?.name}</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}/attendance`}
+        backLabel="กลับไปหน้าเช็คคาบเรียน"
+        eyebrow={subject?.name}
+        title="สรุปการเข้าเรียน"
+        subtitle={`เช็คคาบเรียนไปแล้ว ${totalSessions} คาบ`}
+      />
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
         <p style={{ color: theme.muted, margin: 0 }}>เช็คคาบเรียนไปแล้วทั้งหมด {totalSessions} คาบ</p>
@@ -101,7 +105,7 @@ export default function AttendanceSummary() {
         <div style={{ ...cardStyle, overflowX: "auto", padding: 0 }}>
           <table style={{ borderCollapse: "collapse", width: "100%" }}>
             <thead>
-              <tr style={{ background: "#F9FAFB" }}>
+              <tr style={{ background: theme.headBg }}>
                 <th style={cell}>เลขที่</th>
                 <th style={cell}>ชื่อ-นามสกุล</th>
                 <th style={cell}>สาย</th>

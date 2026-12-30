@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnDanger, inputStyle } from "../theme";
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -192,12 +193,11 @@ export default function ExamItems() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>
-        โครงข้อสอบ{assignment ? `: ${assignment.title}` : ""}
-      </h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>โครงข้อสอบ{assignment ? `: ${assignment.title}` : ""}</>}
+      />
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
         กำหนดว่าข้อไหนเป็นปรนัยหรืออัตนัย คะแนนเต็ม และเรื่อง/ตัวชี้วัดของแต่ละข้อ เพื่อใช้กรอกคะแนนและวิเคราะห์ผล
       </p>

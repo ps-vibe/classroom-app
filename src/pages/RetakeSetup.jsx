@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { collection, doc, getDoc, getDocs, setDoc, orderBy, query, where, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnTeal, inputStyle } from "../theme";
 import { finalScore } from "../utils";
 
@@ -193,8 +194,11 @@ export default function RetakeSetup() {
   const cell = { border: `1px solid ${theme.border}`, padding: 8, textAlign: "left" };
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>&larr; กลับไปหน้าวิชา</Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>สอบซ่อมออนไลน์: {assignment.title}</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>สอบซ่อมออนไลน์: {assignment.title}</>}
+      />
       <p style={{ color: theme.muted }}>คะแนนเต็ม {assignment.maxScore} | ติดซ่อมเมื่อได้ต่ำกว่า {assignment.maxScore / 2}</p>
 
       <div style={{ ...cardStyle, marginBottom: 12 }}>
@@ -217,7 +221,7 @@ export default function RetakeSetup() {
       <div style={{ ...cardStyle, overflowX: "auto", padding: 0, marginBottom: 12 }}>
         <table style={{ borderCollapse: "collapse", width: "100%" }}>
           <thead>
-            <tr style={{ background: "#F9FAFB" }}>
+            <tr style={{ background: theme.headBg }}>
               <th style={cell}>แจก</th><th style={cell}>เลขที่</th><th style={cell}>ชื่อ-นามสกุล</th>
               <th style={cell}>คะแนนสอบ</th><th style={cell}>สถานะ</th><th style={cell}></th>
             </tr>

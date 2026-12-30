@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES } from "../constants";
 import { theme, cardStyle, btnSecondary, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
@@ -220,8 +221,11 @@ export default function AtRiskStudents() {
 
   return (
     <div>
-      <Link to="/teacher" style={{ color: theme.accent, fontSize: 14 }}>&larr; กลับหน้าหลัก</Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>นักเรียนที่ควรติดตาม{roomName ? `: ${roomName}` : ""}</h2>
+      <PageHeader
+        back="/teacher"
+        backLabel="กลับหน้าหลัก"
+        title={<>นักเรียนที่ควรติดตาม{roomName ? `: ${roomName}` : ""}</>}
+      />
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
         สรุปจากข้อมูลที่มีในระบบ ณ วันนี้ ({fmtDate(today)}){hasSubm ? " · ใช้สถานะส่งงานจาก Google Classroom" : " · ยังไม่ได้นำเข้าสถานะส่งงานจาก Google Classroom"}
       </p>

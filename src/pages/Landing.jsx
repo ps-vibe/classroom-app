@@ -4,7 +4,8 @@ import { theme, cardStyle, pageStyle } from "../theme";
 export default function Landing() {
   return (
     <div style={{ ...pageStyle, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ ...cardStyle, width: 380, textAlign: "center" }}>
+      <div style={{ ...cardStyle, width: "100%", maxWidth: 380, margin: 16, textAlign: "center" }}>
+        <div style={{ fontSize: 44 }}>📚</div>
         <h2 style={{ margin: "0 0 6px", fontSize: 22 }}>ระบบจัดการการเรียนการสอน</h2>
         <p style={{ margin: "0 0 28px", color: theme.muted, fontSize: 14 }}>
           เลือกประเภทบัญชีที่ต้องการเข้าสู่ระบบ
@@ -22,7 +23,7 @@ export default function Landing() {
               fontSize: 15,
             }}
           >
-            เข้าสู่ระบบสำหรับครู
+            👩‍🏫 เข้าสู่ระบบสำหรับครู
           </Link>
           <Link
             to="/student/login"
@@ -30,14 +31,13 @@ export default function Landing() {
               padding: "14px",
               borderRadius: 10,
               textDecoration: "none",
-              background: "#fff",
-              color: theme.text,
+              background: "#3F7A6F", // สีเดียวกับธีมฝั่งนักเรียน
+              color: "#fff",
               fontWeight: 700,
               fontSize: 15,
-              border: `1px solid ${theme.border}`,
             }}
           >
-            เข้าสู่ระบบสำหรับนักเรียน
+            🎒 เข้าสู่ระบบสำหรับนักเรียน
           </Link>
         </div>
       </div>

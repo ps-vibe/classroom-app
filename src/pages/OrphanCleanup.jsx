@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { collection, collectionGroup, getDocs, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnDanger } from "../theme";
 
 const GROUPS = [
@@ -221,8 +221,11 @@ export default function OrphanCleanup() {
 
   return (
     <div>
-      <Link to="/teacher" style={{ color: theme.accent, fontSize: 14 }}>&larr; กลับหน้าหลัก</Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>ตรวจหาข้อมูลกำพร้า</h2>
+      <PageHeader
+        back="/teacher"
+        backLabel="กลับหน้าหลัก"
+        title={<>ตรวจหาข้อมูลกำพร้า</>}
+      />
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
         สแกนทุกห้อง หาข้อมูลที่ห้อง วิชา ใบงาน หรือนักเรียนที่อ้างถึงถูกลบไปแล้ว การสแกนยังไม่ลบอะไร ลบเมื่อคุณกดยืนยันเท่านั้น
       </p>

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnSecondary } from "../theme";
 import { roundHalf } from "../utils";
 import SubjectiveAnalysis, { addSubjectiveSheets } from "./SubjectiveAnalysis";
@@ -221,10 +222,11 @@ export default function ExamAnalysis() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>วิเคราะห์ผลสอบ{assignment ? `: ${assignment.title}` : ""}</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>วิเคราะห์ผลสอบ{assignment ? `: ${assignment.title}` : ""}</>}
+      />
       {error && <p style={{ color: theme.danger }}>{error}</p>}
 
       {items.length === 0 && (

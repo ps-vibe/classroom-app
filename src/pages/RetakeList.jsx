@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, inputStyle } from "../theme";
 import { finalScore, formatScore, RETAKE_PASS } from "../utils";
@@ -140,10 +141,11 @@ export default function RetakeList() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าห้องเรียน
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>รายชื่อสอบซ่อมทุกวิชา</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}`}
+        backLabel="กลับไปหน้าห้องเรียน"
+        title={<>รายชื่อสอบซ่อมทุกวิชา</>}
+      />
       <p style={{ margin: "0 0 12px", color: theme.muted, fontSize: 13 }}>
         ค้างซ่อม {people} คน รวม {pending.length} รายการ
       </p>
@@ -170,7 +172,7 @@ export default function RetakeList() {
         <div style={{ ...cardStyle, overflowX: "auto", padding: 0 }}>
           <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 760 }}>
             <thead>
-              <tr style={{ background: "#F9FAFB" }}>
+              <tr style={{ background: theme.headBg }}>
                 {["เลขที่", "ชื่อ-นามสกุล", "วิชา / การสอบ", "เดิม", "ซ่อม", "สุทธิ", "สถานะ", "จัดการ"].map((h) => (
                   <th key={h} style={cell}>{h}</th>
                 ))}

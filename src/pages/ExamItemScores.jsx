@@ -12,6 +12,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES } from "../constants";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnTeal } from "../theme";
 import { roundHalf, roundScore, formatScore } from "../utils";
@@ -294,12 +295,11 @@ export default function ExamItemScores() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>
-        คะแนนรายข้อ{assignment ? `: ${assignment.title}` : ""}
-      </h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>คะแนนรายข้อ{assignment ? `: ${assignment.title}` : ""}</>}
+      />
 
       {loading && <p style={{ color: theme.muted }}>กำลังโหลด...</p>}
 

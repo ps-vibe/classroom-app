@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnSecondary, btnTeal, inputStyle } from "../theme";
 import ObjectiveGrid from "./ObjectiveGrid";
 import { useUnsavedWarning, syncExamTotals } from "./examTools";
@@ -488,10 +489,11 @@ export default function ExamScoring() {
 
   return (
         <div style={{ width: "calc(100vw - 32px)", marginLeft: "calc(50% - 50vw + 16px)" }}>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>กรอกคะแนนข้อสอบ{assignment ? `: ${assignment.title}` : ""}</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>กรอกคะแนนข้อสอบ{assignment ? `: ${assignment.title}` : ""}</>}
+      />
 
       {items.length === 0 ? (
         <p style={{ color: theme.danger }}>
@@ -597,7 +599,7 @@ export default function ExamScoring() {
                   <div style={{ ...cardStyle, overflowX: "auto", padding: 0 }}>
                     <table style={{ borderCollapse: "collapse", width: "100%" }}>
                       <thead>
-                        <tr style={{ background: "#F9FAFB" }}>
+                        <tr style={{ background: theme.headBg }}>
                           <th style={cell}>เลขที่</th>
                           <th style={cell}>ชื่อ-นามสกุล</th>
                           {curItem.parts.map((p) => (
@@ -669,7 +671,7 @@ export default function ExamScoring() {
             <div style={{ ...cardStyle, overflowX: "auto", padding: 0, marginTop: 12 }}>
               <table style={{ borderCollapse: "collapse", width: "100%" }}>
                 <thead>
-                  <tr style={{ background: "#F9FAFB" }}>
+                  <tr style={{ background: theme.headBg }}>
                     <th style={cell}>เลขที่</th>
                     <th style={cell}>ชื่อ-นามสกุล</th>
                     <th style={cell}>ปรนัย (เต็ม {objMax})</th>

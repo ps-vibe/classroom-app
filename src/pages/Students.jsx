@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   collection,
   doc,
@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { parseStudentRows } from "../utils";
 import { deleteStudentCascade } from "../deleteUtils";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnDanger, inputStyle } from "../theme";
@@ -149,10 +150,13 @@ export default function Students() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าห้องเรียน
-      </Link>
-      <h2 style={{ margin: "12px 0 20px", fontSize: 20 }}>รายชื่อนักเรียน ห้อง {room ? room.name : "..."}</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}`}
+        backLabel="กลับไปหน้าห้องเรียน"
+        eyebrow={`ห้อง ${room ? room.name : "..."}`}
+        title="รายชื่อนักเรียน"
+        subtitle={`ทั้งหมด ${students.length} คน`}
+      />
 
       {error && <p style={{ color: theme.danger }}>{error}</p>}
       {message && <p style={{ color: theme.success }}>{message}</p>}
@@ -212,7 +216,7 @@ export default function Students() {
         <div style={{ ...cardStyle, overflowX: "auto", padding: 0 }}>
           <table style={{ borderCollapse: "collapse", width: "100%" }}>
             <thead>
-              <tr style={{ background: "#F9FAFB" }}>
+              <tr style={{ background: theme.headBg }}>
                 {["เลขที่", "รหัสประจำตัว", "ชื่อ-นามสกุล", ""].map((h) => (
                   <th key={h} style={cell}>{h}</th>
                 ))}

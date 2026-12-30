@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import {
   collection,
@@ -15,6 +15,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, btnTeal } from "../theme";
 import { fmtDate, fmtDateTime, todayLocal } from "../dateUtils";
@@ -490,7 +491,7 @@ export default function Pp5Summary() {
 
   // ---------- หน้าตา ----------
   const cell = { border: `1px solid ${theme.border}`, padding: 8, textAlign: "center", fontSize: 13 };
-  const headCell = { ...cell, background: "#F9FAFB", fontWeight: 600 };
+  const headCell = { ...cell, background: theme.headBg, fontWeight: 600 };
   const stickyNo = { position: "sticky", left: 0, zIndex: 2, minWidth: 48, width: 48 };
   const stickyName = { position: "sticky", left: 48, zIndex: 2, minWidth: 170, textAlign: "left" };
   const val = (v) => (v === null || v === undefined ? "-" : formatScore(v));
@@ -498,10 +499,11 @@ export default function Pp5Summary() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>สรุปคะแนนตามช่อง ปพ.5 วิชา {subject ? subject.name : "..."}</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>สรุปคะแนนตามช่อง ปพ.5 วิชา {subject ? subject.name : "..."}</>}
+      />
       <p style={{ margin: "0 0 12px", color: theme.muted, fontSize: 13 }}>
         ครบทุกช่อง {completeCount}/{students.length} คน ·{" "}
         {midterm ? `ตัดก่อน/หลังกลางภาคที่วันที่ ${fmtDate(cutoff)}` : "ยังไม่พบใบงานสอบกลางภาค"}

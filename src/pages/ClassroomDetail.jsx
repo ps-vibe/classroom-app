@@ -1,20 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  updateDoc,
-} from "firebase/firestore";
+import { addDoc, collection, doc, getDoc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
-import { theme, cardStyle, btnPrimary, btnSecondary, btnDanger, inputStyle } from "../theme";
+import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { deleteSubjectCascade } from "../deleteUtils";
+import PageHeader from "../PageHeader";
+
+const textBtn = { background: "none", border: "none", cursor: "pointer", color: theme.muted, fontSize: 13, padding: 0 };
 
 export default function ClassroomDetail() {
   const { classroomId } = useParams();
@@ -25,6 +17,8 @@ export default function ClassroomDetail() {
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const base = `/teacher/classroom/${classroomId}`;
 
   useEffect(() => {
     getDoc(doc(db, "classrooms", classroomId)).then((snap) => {
@@ -34,12 +28,11 @@ export default function ClassroomDetail() {
 
   useEffect(() => {
     const q = query(collection(db, "classrooms", classroomId, "subjects"), orderBy("name"));
-    const unsub = onSnapshot(
+    return onSnapshot(
       q,
       (snap) => setSubjects(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
       () => setError("โหลดข้อมูลวิชาไม่สำเร็จ")
     );
-    return unsub;
   }, [classroomId]);
 
   const addSubject = async (e) => {
@@ -53,35 +46,23 @@ export default function ClassroomDetail() {
       });
       setName("");
       setCode("");
+      setFormOpen(false);
     } catch {
       setError("เพิ่มวิชาไม่สำเร็จ");
     }
   };
 
+  const subjectRef = (s) => doc(db, "classrooms", classroomId, "subjects", s.id);
+
   const editSubject = async (subject) => {
     const newName = window.prompt("ชื่อวิชา:", subject.name);
     if (!newName || !newName.trim()) return;
     const newCode = window.prompt("รหัสวิชา:", subject.code || "");
-    await updateDoc(doc(db, "classrooms", classroomId, "subjects", subject.id), {
-      name: newName.trim(),
-      code: (newCode || "").trim(),
-    });
-  };
-
-  const archiveSubject = async (subject) => {
-    await updateDoc(doc(db, "classrooms", classroomId, "subjects", subject.id), { archived: true });
-  };
-  const unarchiveSubject = async (subject) => {
-    await updateDoc(doc(db, "classrooms", classroomId, "subjects", subject.id), { archived: false });
+    await updateDoc(subjectRef(subject), { name: newName.trim(), code: (newCode || "").trim() });
   };
 
   const deleteSubject = async (subject) => {
-    if (
-      !window.confirm(
-        `ลบวิชา ${subject.name} ใช่หรือไม่? ใบงาน คะแนน และการเช็คคาบเรียนของวิชานี้จะถูกลบไปด้วย`
-      )
-    )
-      return;
+    if (!window.confirm(`ลบวิชา ${subject.name} ใช่หรือไม่? ใบงาน คะแนน และการเช็คคาบเรียนของวิชานี้จะถูกลบไปด้วย`)) return;
     setDeletingId(subject.id);
     try {
       await deleteSubjectCascade(classroomId, subject.id);
@@ -94,47 +75,48 @@ export default function ClassroomDetail() {
   };
 
   const visibleSubjects = subjects.filter((s) => !!s.archived === showArchived);
+  const tools = [
+    ["👥", "รายชื่อนักเรียน", `${base}/students`],
+    ["📝", "สอบซ่อมทุกวิชา", `${base}/retake-list`],
+  ];
 
   return (
     <div>
-      <Link to="/teacher" style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าห้องเรียน
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>ห้อง {room ? room.name : "..."}</h2>
-      <p style={{ margin: "0 0 20px", display: "flex", gap: 16, flexWrap: "wrap" }}>
-        <Link to={`/teacher/classroom/${classroomId}/students`} style={{ color: theme.accent }}>
-          จัดการรายชื่อนักเรียน
-        </Link>
-        <Link to={`/teacher/classroom/${classroomId}/retake-list`} style={{ color: theme.accent }}>
-          รายชื่อสอบซ่อมทุกวิชา
-        </Link>
-      </p>
+      <PageHeader
+        back="/teacher"
+        backLabel="กลับไปหน้าห้องเรียน"
+        title={`ห้อง ${room ? room.name : "..."}`}
+        subtitle={`${visibleSubjects.length} วิชา${showArchived ? "ในคลัง" : ""}`}
+      />
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <h3 style={{ margin: 0, fontSize: 17 }}>วิชา</h3>
-        <button style={btnSecondary} onClick={() => setShowArchived(!showArchived)}>
-          {showArchived ? "ดูวิชาที่ใช้งานอยู่" : "วิชาที่เก็บถาวร"}
-        </button>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 20 }}>
+        {tools.map(([icon, label, to]) => (
+          <Link key={to} to={to} style={{ ...cardStyle, textAlign: "center", textDecoration: "none", color: theme.text }}>
+            <div style={{ fontSize: 24 }}>{icon}</div>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>{label}</div>
+          </Link>
+        ))}
       </div>
 
-      {!showArchived && (
-        <form onSubmit={addSubject} style={{ ...cardStyle, marginBottom: 20, display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <input
-            placeholder="ชื่อวิชา เช่น วิทยาศาสตร์"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            style={{ ...inputStyle, flex: 1, minWidth: 160 }}
-          />
-          <input
-            placeholder="รหัสวิชา (ถ้ามี)"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            style={{ ...inputStyle, flex: 1, minWidth: 140 }}
-          />
-          <button type="submit" style={btnPrimary}>
-            เพิ่มวิชา
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 17 }}>รายวิชา</h3>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button style={btnSecondary} onClick={() => setShowArchived(!showArchived)}>
+            {showArchived ? "ดูวิชาที่ใช้งานอยู่" : "วิชาที่เก็บถาวร"}
           </button>
+          {!showArchived && (
+            <button style={btnPrimary} onClick={() => setFormOpen(!formOpen)}>
+              {formOpen ? "ปิดฟอร์ม" : "+ เพิ่มวิชา"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {formOpen && !showArchived && (
+        <form onSubmit={addSubject} style={{ ...cardStyle, marginBottom: 16, display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <input placeholder="ชื่อวิชา เช่น วิทยาศาสตร์" value={name} onChange={(e) => setName(e.target.value)} required style={{ ...inputStyle, flex: 1, minWidth: 160 }} />
+          <input placeholder="รหัสวิชา (ถ้ามี)" value={code} onChange={(e) => setCode(e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: 140 }} />
+          <button type="submit" style={btnPrimary}>บันทึก</button>
         </form>
       )}
 
@@ -145,21 +127,17 @@ export default function ClassroomDetail() {
 
       <div style={{ display: "grid", gap: 12 }}>
         {visibleSubjects.map((s) => (
-          <div key={s.id} style={{ ...cardStyle, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-            <Link to={`/teacher/classroom/${classroomId}/subject/${s.id}`}
-              style={{ fontWeight: 700, fontSize: 16, color: theme.primary, textDecoration: "none" }}
-            >
-              {s.code ? `${s.code} ` : ""}
-              {s.name}
+          <div key={s.id} style={{ ...cardStyle, borderLeft: `5px solid ${theme.teal}` }}>
+            <Link to={`${base}/subject/${s.id}`} style={{ display: "block", textDecoration: "none", color: theme.primary, paddingBottom: 12 }}>
+              {s.code && <div style={{ fontSize: 13, color: theme.muted }}>{s.code}</div>}
+              <div style={{ fontWeight: 700, fontSize: 18 }}>{s.name} &rarr;</div>
             </Link>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!s.archived && <button style={btnSecondary} onClick={() => editSubject(s)}>แก้ไข</button>}
-              {s.archived ? (
-                <button style={btnSecondary} onClick={() => unarchiveSubject(s)}>กู้คืน</button>
-              ) : (
-                <button style={btnSecondary} onClick={() => archiveSubject(s)}>เก็บเข้าคลัง</button>
-              )}
-              <button style={btnDanger} onClick={() => deleteSubject(s)} disabled={deletingId === s.id}>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 14 }}>
+              {!s.archived && <button style={textBtn} onClick={() => editSubject(s)}>แก้ไข</button>}
+              <button style={textBtn} onClick={() => updateDoc(subjectRef(s), { archived: !s.archived })}>
+                {s.archived ? "กู้คืน" : "เก็บเข้าคลัง"}
+              </button>
+              <button style={{ ...textBtn, color: theme.danger }} onClick={() => deleteSubject(s)} disabled={deletingId === s.id}>
                 {deletingId === s.id ? "กำลังลบ..." : "ลบวิชา"}
               </button>
             </div>

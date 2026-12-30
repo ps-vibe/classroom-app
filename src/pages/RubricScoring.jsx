@@ -13,6 +13,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnPrimary, btnSecondary, btnTeal, inputStyle } from "../theme";
 import { LEVEL_LABEL, DEFAULT_LATE_DAYS, lateText, levelFromLateDays, rubricPoints } from "../rubricUtils";
 import { roundScore, formatScore } from "../utils";
@@ -479,10 +480,11 @@ export default function RubricScoring() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>ให้คะแนนตามเกณฑ์: {assignment.title}</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>ให้คะแนนตามเกณฑ์: {assignment.title}</>}
+      />
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>คะแนนเต็ม {maxScore}</p>
 
       {criteria.length === 0 ? (
@@ -655,7 +657,7 @@ export default function RubricScoring() {
           <div style={{ ...cardStyle, overflowX: "auto", padding: 0, marginTop: 12 }}>
             <table style={{ borderCollapse: "collapse", width: "100%" }}>
               <thead>
-                <tr style={{ background: "#F9FAFB" }}>
+                <tr style={{ background: theme.headBg }}>
                   <th style={cell}>เลขที่</th>
                   <th style={cell}>ชื่อ-นามสกุล</th>
                   {criteria.map((c) => (

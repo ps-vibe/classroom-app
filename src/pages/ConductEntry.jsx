@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   collection,
   doc,
@@ -12,6 +12,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES } from "../constants";
 import { theme, cardStyle, btnSecondary, btnTeal } from "../theme";
 import { todayLocal } from "../dateUtils";
@@ -295,10 +296,11 @@ export default function ConductEntry() {
 
   return (
     <div>
-      <Link to={`/teacher/classroom/${classroomId}/subject/${subjectId}`} style={{ color: theme.accent, fontSize: 14 }}>
-        &larr; กลับไปหน้าวิชา
-      </Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>คะแนนจิตพิสัย วิชา {subject ? subject.name : "..."}</h2>
+      <PageHeader
+        back={`/teacher/classroom/${classroomId}/subject/${subjectId}`}
+        backLabel="กลับไปหน้าวิชา"
+        title={<>คะแนนจิตพิสัย วิชา {subject ? subject.name : "..."}</>}
+      />
       <p style={{ margin: "0 0 4px", color: theme.muted, fontSize: 13 }}>
         คะแนนเต็ม {CONDUCT_TOTAL} (มีวินัย 3 + ใฝ่เรียนรู้ 3 + มุ่งมั่นในการทำงาน 2 + ซื่อสัตย์ 2) กรอกครบทั้ง 4 ข้อ {completeCount}/{students.length} คน
       </p>
@@ -325,7 +327,7 @@ export default function ConductEntry() {
           <div style={{ ...cardStyle, overflowX: "auto", padding: 0, marginTop: 12 }}>
             <table style={{ borderCollapse: "collapse", width: "100%" }}>
               <thead>
-                <tr style={{ background: "#F9FAFB" }}>
+                <tr style={{ background: theme.headBg }}>
                   <th style={cell}>เลขที่</th>
                   <th style={cell}>ชื่อ-นามสกุล</th>
                   {CONDUCT_TRAITS.map((t) => (

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { collection, doc, getDoc, getDocs, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebase";
+import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
@@ -502,8 +503,11 @@ export default function ClassroomImport() {
 
   return (
     <div>
-      <Link to="/teacher" style={{ color: theme.accent, fontSize: 14 }}>&larr; กลับหน้าหลัก</Link>
-      <h2 style={{ margin: "12px 0 4px", fontSize: 20 }}>นำเข้าสถานะการส่งงานจาก Google Classroom{roomName ? `: ${roomName}` : ""}</h2>
+      <PageHeader
+        back="/teacher"
+        backLabel="กลับหน้าหลัก"
+        title={<>นำเข้าสถานะการส่งงานจาก Google Classroom{roomName ? `: ${roomName}` : ""}</>}
+      />
       <p style={{ margin: "0 0 16px", color: theme.muted, fontSize: 13 }}>
         อ่านไฟล์ในเบราว์เซอร์นี้ เก็บเฉพาะสถานะการส่งงานและแฮชของอีเมล ไม่เก็บอีเมลจริงของนักเรียนลงฐานข้อมูล
       </p>

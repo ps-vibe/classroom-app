@@ -38,7 +38,8 @@ export default function TeacherLogin() {
 
   return (
     <div style={{ ...pageStyle, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ ...cardStyle, width: 360 }}>
+      <div style={{ ...cardStyle, width: "100%", maxWidth: 360, margin: 16, borderTop: `6px solid ${theme.primary}`, textAlign: "center" }}>
+        <div style={{ fontSize: 44 }}>📚</div>
         <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>เข้าสู่ระบบสำหรับครู</h2>
         <p style={{ margin: "0 0 20px", color: theme.muted, fontSize: 14 }}>
           ระบบจัดการการเรียนการสอน

@@ -115,7 +115,7 @@ export default function SubjectiveAnalysis({ items, scoreDocs }) {
         <h3 style={{ marginTop: 0, fontSize: 15 }}>สรุปแยกปรนัย/อัตนัย</h3>
         <table style={table}>
           <thead>
-            <tr style={{ color: theme.muted }}>
+            <tr style={{ color: theme.muted, background: theme.headBg }}>
               {["ส่วน", "เต็ม", "เฉลี่ย", "S.D.", "สูงสุด", "ต่ำสุด"].map((h) => <th key={h} style={td}>{h}</th>)}
             </tr>
           </thead>
@@ -140,7 +140,7 @@ export default function SubjectiveAnalysis({ items, scoreDocs }) {
           <div style={{ overflowX: "auto" }}>
             <table style={table}>
               <thead>
-                <tr style={{ color: theme.muted }}>
+                <tr style={{ color: theme.muted, background: theme.headBg }}>
                   <th style={td}>ข้อ</th>
                   {r.overall.map((o) => (
                     <th key={o.name} style={td}>{o.kind === "tf" ? "ตอบถูก" : o.name}</th>
