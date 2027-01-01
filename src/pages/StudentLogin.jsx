@@ -62,10 +62,15 @@ export default function StudentLogin() {
           background: COLORS.card,
           borderRadius: 20,
           padding: "32px 28px",
-          width: 340,
+          width: "100%",
+          maxWidth: 340,
+          margin: 16,
+          textAlign: "center",
+          borderTop: `6px solid ${COLORS.primary}`,
           boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
         }}
       >
+        <div style={{ fontSize: 44 }}>🎒</div>
         <h2 style={{ margin: "0 0 4px", fontSize: 20, color: COLORS.text }}>เข้าสู่ระบบสำหรับนักเรียน</h2>
         <p style={{ margin: "0 0 20px", color: COLORS.muted, fontSize: 13 }}>
           กรอกรหัสประจำตัวและรหัสห้องของคุณ

@@ -243,25 +243,18 @@ export default function StudentHome() {
   return (
     <div style={{ background: COLORS.bg, minHeight: "100vh", fontFamily: "sans-serif" }}>
       <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 60px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+        <div style={{ background: "linear-gradient(135deg, #3F7A6F, #5B9E8F)", color: "#fff", borderRadius: 20, padding: "18px 20px", marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 20, color: COLORS.text }}>
+            <div style={{ fontWeight: 800, fontSize: 20 }}>
               {me ? `${me.prefix}${me.firstName} ${me.lastName}` : "นักเรียน"}
             </div>
-            <div style={{ color: COLORS.muted, fontSize: 14 }}>
+            <div style={{ fontSize: 14, opacity: 0.9, marginTop: 4 }}>
               ห้อง {room?.name || "..."} | {studentCode}
             </div>
           </div>
           <button
             onClick={logout}
-            style={{
-              border: "none",
-              background: "transparent",
-              color: COLORS.muted,
-              fontSize: 13,
-              textDecoration: "underline",
-              cursor: "pointer",
-            }}
+            style={{ border: "1px solid rgba(255,255,255,0.4)", background: "rgba(255,255,255,0.15)", color: "#fff", borderRadius: 999, padding: "6px 12px", fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}
           >
             ออกจากระบบ
           </button>

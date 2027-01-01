@@ -179,7 +179,7 @@ export default function StudentRetake() {
   if (phase === "intro") {
     return wrap(
       <div style={card}>
-        <h2 style={{ marginTop: 0 }}>ข้อสอบซ่อม</h2>
+        <h2 style={{ margin: "0 0 12px", padding: "14px 16px", borderRadius: 14, background: "linear-gradient(135deg, #3F7A6F, #5B9E8F)", color: "#fff" }}>📝 ข้อสอบซ่อม</h2>
         <ul style={{ lineHeight: 1.9, paddingLeft: 20 }}>
           <li>กดเริ่มแล้ว <b>เวลาจะเดินทันที</b> และไม่หยุดแม้ปิดหน้าจอ</li>
           <li>ส่งข้อสอบได้ <b>ครั้งเดียว</b> หมดเวลาระบบส่งให้อัตโนมัติ</li>
@@ -205,7 +205,8 @@ export default function StudentRetake() {
   if (phase === "done") {
     return wrap(
       <div style={card}>
-        <h2 style={{ marginTop: 0 }}>ส่งข้อสอบแล้ว</h2>
+        <div style={{ fontSize: 48 }}>🎉</div>
+        <h2 style={{ marginTop: 0, color: C.accent }}>ส่งข้อสอบแล้ว</h2>
         <p style={{ fontSize: 18 }}>
           ได้ <b>{formatScore(result.retakeScore)}</b> / {result.maxScore} คะแนน (ตอบถูก {result.correct} จาก {result.count} ข้อ)
         </p>

@@ -44,10 +44,18 @@ export default function StudentScan() {
     run();
   }, [sessionId, code, claims]);
 
+  const ok = status === "เช็คชื่อสำเร็จ";
+  const waiting = status === "กำลังเช็คชื่อ...";
+
   return (
-    <div style={{ maxWidth: 360, margin: "100px auto", textAlign: "center", fontFamily: "sans-serif" }}>
-      <h2>{status}</h2>
-      <Link to="/student">กลับหน้าหลัก</Link>
+    <div style={{ background: "#F7F3EC", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "sans-serif" }}>
+      <div style={{ background: "#fff", borderRadius: 20, padding: "32px 24px", margin: 16, width: "100%", maxWidth: 340, textAlign: "center", boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}>
+        <div style={{ fontSize: 56 }}>{ok ? "✅" : waiting ? "⏳" : "⚠️"}</div>
+        <h2 style={{ fontSize: 18, color: ok ? "#2F7D4F" : waiting ? "#2B2B2B" : "#B9631B" }}>{status}</h2>
+        <Link to="/student" style={{ display: "inline-block", padding: "10px 22px", borderRadius: 999, background: "#3F7A6F", color: "#fff", fontWeight: 700, textDecoration: "none" }}>
+          กลับหน้าหลัก
+        </Link>
+      </div>
     </div>
   );
 }
