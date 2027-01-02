@@ -6,6 +6,7 @@ import { db } from "../firebase";
 import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, inputStyle } from "../theme";
+import { roundsText } from "../retakeUtils";
 import { finalScore, formatScore, RETAKE_PASS } from "../utils";
 
 const isExamType = (t) => !!ASSIGNMENT_TYPES.find((x) => x.value === t)?.isExam;
@@ -21,7 +22,9 @@ const STATUS = {
 };
 
 function statusOf(max, retake, attempt) {
-  if (has(retake)) return Number(retake) >= max * RETAKE_PASS - 1e-9 ? "passed" : "failed";
+  const pass = has(retake) && Number(retake) >= max * RETAKE_PASS - 1e-9;
+  if (pass) return "passed";
+  if (has(retake) && (!attempt || attempt.status === "submitted")) return "failed";
   if (!attempt) return "none";
   if (attempt.status === "started") return "started";
   if (attempt.status === "assigned") {
@@ -92,6 +95,7 @@ export default function RetakeList() {
               score: sc.score,
               retake: sc.retakeScore,
               status: statusOf(max, sc.retakeScore, attempts[key]),
+              rounds: roundsText(attempts[key]),
             });
           });
         });
@@ -128,6 +132,7 @@ export default function RetakeList() {
       คะแนนเต็ม: r.max,
       คะแนนเดิม: r.score,
       คะแนนซ่อม: has(r.retake) ? r.retake : "",
+      คะแนนแต่ละรอบ: r.rounds,
       คะแนนสุทธิ: finalScore(r.score, r.retake, r.max),
       สถานะ: STATUS[r.status].text,
     }));
@@ -194,7 +199,9 @@ export default function RetakeList() {
                     <td style={cell}>{formatScore(r.score)}</td>
                     <td style={cell}>{formatScore(r.retake)}</td>
                     <td style={cell}>{formatScore(finalScore(r.score, r.retake, r.max))}</td>
-                    <td style={{ ...cell, fontWeight: 700, color: STATUS[r.status].color }}>{STATUS[r.status].text}</td>
+                    <td style={{ ...cell, fontWeight: 700, color: STATUS[r.status].color }}>{STATUS[r.status].text}
+                      <div style={{ fontSize: 12, fontWeight: 400, color: theme.muted }}>{r.rounds}</div>
+                    </td>
                     <td style={cell}>
                       <Link to={`${path}/retake`} style={link}>แจกข้อสอบ</Link>
                       <Link to={`${path}/scores`} style={link}>กรอกคะแนน</Link>

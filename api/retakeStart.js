@@ -53,9 +53,12 @@ export default async function handler(req, res) {
 
     // ดูข้อที่ทำผิด: ต้องส่งแล้ว และหมดเวลาเปิดสอบของรอบนั้นแล้ว
     if (review) {
-      if (att.status !== "submitted") return reply(res, 403, { message: "ยังไม่ได้ส่งข้อสอบ" });
+      const shown = att.status === "submitted"
+        ? att
+        : [...(att.history || [])].reverse().find((h) => h.status === "submitted");
+      if (!shown) return reply(res, 403, { message: "ยังไม่ได้ส่งข้อสอบ" });
       const exam = await getDoc(token, `${base}/retakeExams/${examId}`);
-      const closesAt = Date.parse(exam?.closesAt || att.closesAt);
+      const closesAt = Date.parse(shown.closesAt);
       if (!(now > closesAt)) {
         const when = new Date(closesAt).toLocaleString("th-TH", {
           timeZone: "Asia/Bangkok",
@@ -65,13 +68,13 @@ export default async function handler(req, res) {
         return reply(res, 403, { message: `ดูข้อที่ผิดได้หลังปิดสอบ (${when} น.)` });
       }
       const paper = await getDoc(token, `${base}/retakePapers/${examId}`);
-      const set = paper?.sets?.[att.setLabel];
+      const set = paper?.sets?.[shown.setLabel];
       if (!set) return reply(res, 404, { message: "ไม่พบชุดข้อสอบนี้แล้ว" });
       const showKey = exam?.showKey === true;
       return reply(res, 200, {
         title: att.title,
         showKey,
-        items: set.items.map((it) => reviewItem(it, att.answers?.[String(it.no)], showKey)),
+        items: set.items.map((it) => reviewItem(it, shown.answers?.[String(it.no)], showKey)),
       });
     }
 
@@ -99,6 +102,7 @@ export default async function handler(req, res) {
     return reply(res, 200, {
       title: att.title,
       setLabel: att.setLabel,
+      round: (att.history || []).length + 1,
       deadlineAt,
       serverNow: new Date().toISOString(),
       items: set.items.map(publicItem),

@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import { LEVEL_LABEL } from "../rubricUtils";
 import { fmtDate, todayLocal } from "../dateUtils";
 import { formatScore, finalScore } from "../utils";
+import { roundsText } from "../retakeUtils";
 import Pp5Card from "../Pp5Card";
 import { sortAssignments } from "../sortUtils";
 
@@ -206,7 +207,7 @@ export default function StudentHome() {
   const fmt = (iso) => new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
   const nowMs = Date.now();
   const retakeCards = retakes.filter(
-    (r) => r.status !== "assigned" || nowMs <= Date.parse(r.closesAt)
+    (r) => r.status !== "assigned" || nowMs <= Date.parse(r.closesAt) || r.history?.length
   );
   const retakeBtn = {
     display: "inline-block", padding: "10px 18px", borderRadius: 999, fontWeight: 700,
@@ -308,6 +309,14 @@ export default function StudentHome() {
                 <div style={{ color: COLORS.muted, fontSize: 13, margin: "6px 0 10px" }}>
                   เปิดสอบ {fmt(r.opensAt)} ถึง {fmt(r.closesAt)} | ทำได้ {r.durationMin} นาที
                 </div>
+                {r.history?.length > 0 && (
+                  <div style={{ fontSize: 13, marginBottom: 10 }}>
+                    <div>{roundsText(r)}</div>
+                    {r.status !== "submitted" && r.history.some((h) => h.status === "submitted") && (
+                      <Link to={`/student/retake/${r.examId}?review=1`} style={{ color: COLORS.tabActive }}>ดูข้อที่ผิดของรอบก่อน</Link>
+                    )}
+                  </div>
+                )}
                 {r.status === "submitted" ? (
                   <>
                     <b style={{ display: "block", color: COLORS.fullText, marginBottom: 10 }}>ส่งแล้ว ได้คะแนนซ่อม {formatScore(r.retakeScore)} / {r.maxScore}</b>
@@ -317,6 +326,8 @@ export default function StudentHome() {
                       <span style={{ color: COLORS.muted, fontSize: 13 }}>ดูข้อที่ทำผิดได้หลังปิดสอบ</span>
                     )}
                   </>
+                ) : r.status === "assigned" && nowMs > Date.parse(r.closesAt) ? (
+                  <span style={{ color: COLORS.muted }}>หมดเวลาสอบรอบนี้แล้ว</span>
                 ) : nowMs < Date.parse(r.opensAt) ? (
                   <span style={{ color: COLORS.muted }}>ยังไม่ถึงเวลาเปิดสอบ</span>
                 ) : (

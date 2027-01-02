@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, setDoc, orderBy, query, where, writeB
 import { db } from "../firebase";
 import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnTeal, inputStyle } from "../theme";
+import { passed, failed, absent, taking, roundsText } from "../retakeUtils";
 import { finalScore } from "../utils";
 
 const NUM = /^-?\d+(\.\d{1,2})?$/;
@@ -130,7 +131,16 @@ export default function RetakeSetup() {
     setPicked((old) => { const n = new Set(old); n.has(code) ? n.delete(code) : n.add(code); return n; });
 
   const labels = Object.keys(newSets).length ? Object.keys(newSets).sort() : oldLabels;
-  const locked = (code) => ["started", "submitted"].includes(attempts[code]?.status);
+  const locked = (code) => taking(attempts[code]) || passed(attempts[code]);
+  const pick = (test) => setPicked(new Set(students.filter((s) => test(attempts[s.id])).map((s) => s.id)));
+  const freshAttempts = async () => {
+    const q = await getDocs(query(collection(db, ...base, "retakeAttempts"), where("assignmentId", "==", assignmentId)));
+    return Object.fromEntries(q.docs.map((d) => [d.data().studentCode, d.data()]));
+  };
+  const timeError = () =>
+    !opensAt || !closesAt ? "กรุณากำหนดเวลาเปิด-ปิดการสอบ"
+    : new Date(closesAt) <= new Date(opensAt) ? "เวลาปิดต้องหลังเวลาเปิด"
+    : !(Number(duration) > 0) ? "กรุณากำหนดระยะเวลาทำข้อสอบ" : "";
 
   // บันทึกทันทีถ้าเคยแจกข้อสอบแล้ว ถ้ายังไม่เคย จะบันทึกพร้อมตอนแจก
   async function toggleKey(checked) {
@@ -146,54 +156,110 @@ export default function RetakeSetup() {
     }
   }
 
-  async function save() {
+  // ปรับเวลาของรอบล่าสุด โดยไม่ลบคำตอบหรือคะแนน
+  async function updateTimes() {
     setError(""); setMessage("");
-    const replacing = Object.keys(newSets).length > 0;
-    if (!labels.length) return setError("กรุณาเลือกไฟล์ข้อสอบซ่อม");
-    if (!opensAt || !closesAt) return setError("กรุณากำหนดเวลาเปิด-ปิดการสอบ");
-    if (new Date(closesAt) <= new Date(opensAt)) return setError("เวลาปิดต้องหลังเวลาเปิด");
-    if (!(Number(duration) > 0)) return setError("กรุณากำหนดระยะเวลาทำข้อสอบ");
-    if (replacing && Object.values(attempts).some((a) => ["started", "submitted"].includes(a.status))) {
-      return setError("มีนักเรียนเริ่มสอบแล้ว เปลี่ยนชุดข้อสอบไม่ได้");
-    }
-    const targets = students.filter((s) => picked.has(s.id) && !locked(s.id));
-    if (!targets.length) return setError("ไม่มีนักเรียนที่จะแจกข้อสอบ");
-    if (replacing && JSON.stringify(newSets).length > 900000) {
-      return setError("ไฟล์ข้อสอบใหญ่เกินไป (เอกสารละไม่เกิน 1 MB) ลองลดจำนวนข้อหรือรูป");
-    }
+    if (timeError()) return setError(timeError());
     setBusy(true);
     try {
-            if (replacing) {
-        const ids = Object.keys(newImages);
-        for (let i = 0; i < ids.length; i++) {
-          setMessage(`กำลังอัปโหลดรูป ${i + 1}/${ids.length}...`);
-          await setDoc(doc(db, ...base, "retakeImages", ids[i]), { data: newImages[ids[i]] });
+      const examRef = doc(db, ...base, "retakeExams", assignmentId);
+      const ex = (await getDoc(examRef)).data();
+      const now = await freshAttempts();
+      const round = Object.values(now).filter((a) => a.opensAt === ex.opensAt && a.closesAt === ex.closesAt);
+      if (!window.confirm(`ปรับเวลาสอบของนักเรียนรอบล่าสุด ${round.length} คน?`)) return;
+      const time = {
+        opensAt: new Date(opensAt).toISOString(),
+        closesAt: new Date(closesAt).toISOString(),
+        durationMin: Number(duration),
+      };
+      const batch = writeBatch(db);
+      batch.update(examRef, time);
+      round.forEach((a) => {
+        const extra = a.status === "started"
+          ? { deadlineAt: new Date(Math.min(Date.parse(a.startedAt) + time.durationMin * 60000, Date.parse(time.closesAt))).toISOString() }
+          : {};
+        batch.update(doc(db, ...base, "retakeAttempts", `${assignmentId}_${a.studentCode}`), { ...time, ...extra });
+      });
+      await batch.commit();
+      await load();
+      setMessage(`ปรับเวลาแล้ว ${round.length} คน (คนที่กำลังสอบให้รีเฟรชหน้าจอ)`);
+    } catch (e) {
+      setError("บันทึกไม่สำเร็จ: " + e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    setError(""); setMessage("");
+    const adding = Object.keys(newSets).length > 0;
+    if (timeError()) return setError(timeError());
+    if (new Date(closesAt) <= new Date()) return setError("เวลาปิดสอบผ่านมาแล้ว กรุณาตั้งเวลาใหม่");
+    setBusy(true);
+    try {
+      const [ex, pp, now] = await Promise.all([
+        getDoc(doc(db, ...base, "retakeExams", assignmentId)),
+        getDoc(doc(db, ...base, "retakePapers", assignmentId)),
+        freshAttempts(),
+      ]);
+      const targets = students.filter((s) => picked.has(s.id) && !taking(now[s.id]) && !passed(now[s.id]));
+      if (!targets.length) return setError("ไม่มีนักเรียนที่จะแจกข้อสอบ");
+
+      // ชุดใหม่ถูกเพิ่มต่อจากชุดเดิม ชื่อซ้ำจะเติมเลข เช่น A2
+      const sets = { ...(pp.data()?.sets || {}) };
+      let labels = ex.data()?.labels || Object.keys(sets).sort();
+      if (adding) {
+        labels = Object.keys(newSets).sort().map((k) => {
+          let name = k;
+          for (let n = 2; sets[name]; n++) name = k + n;
+          sets[name] = newSets[k];
+          return name;
+        });
+        if (new TextEncoder().encode(JSON.stringify(sets)).length > 900000) {
+          return setError("ชุดข้อสอบรวมกันใหญ่เกินไป (ไม่เกิน 1 MB ต่อการสอบ)");
         }
-        setMessage("");
+      }
+      if (!labels.length) return setError("กรุณาเลือกไฟล์ข้อสอบซ่อม");
+      const chosen = targets.map((s, i) => {
+        const k = i % labels.length;
+        return labels[k] === now[s.id]?.setLabel ? labels[(k + 1) % labels.length] : labels[k];
+      });
+      const same = targets.filter((s, i) => now[s.id]?.setLabel === chosen[i]).length;
+      if (same && !window.confirm(`มี ${same} คนจะได้ข้อสอบชุดเดิม (ถ้าเปิดเฉลยไว้อาจเห็นเฉลยแล้ว) ต้องการแจกต่อหรือไม่?`)) return;
+
+      const ids = adding ? Object.keys(newImages) : [];
+      for (let i = 0; i < ids.length; i++) {
+        setMessage(`กำลังอัปโหลดรูป ${i + 1}/${ids.length}...`);
+        await setDoc(doc(db, ...base, "retakeImages", ids[i]), { data: newImages[ids[i]] });
       }
 
       const batch = writeBatch(db);
       const openIso = new Date(opensAt).toISOString();
       const closeIso = new Date(closesAt).toISOString();
-      if (replacing) {
-        batch.set(doc(db, ...base, "retakePapers", assignmentId), { assignmentId, sets: newSets, updatedAt: serverTimestamp() });
+      if (adding) {
+        batch.set(doc(db, ...base, "retakePapers", assignmentId), { assignmentId, sets, updatedAt: serverTimestamp() });
       }
       batch.set(doc(db, ...base, "retakeExams", assignmentId), {
         assignmentId, subjectId, title: assignment.title, maxScore: assignment.maxScore,
         opensAt: openIso, closesAt: closeIso, durationMin: Number(duration), labels, showKey, updatedAt: serverTimestamp(),
       });
       targets.forEach((s, i) => {
+        const { history = [], ...last } = now[s.id] || {};
+        // แจกซ้ำก่อนถึงเวลาปิด และยังไม่ได้เริ่มสอบ ไม่นับเป็นรอบใหม่
+        const counts = last.status && !(last.status === "assigned" && !absent(last));
         batch.set(doc(db, ...base, "retakeAttempts", `${assignmentId}_${s.id}`), {
           examId: assignmentId, assignmentId, subjectId, studentCode: s.id,
-          setLabel: labels[i % labels.length], title: assignment.title, maxScore: assignment.maxScore,
+          setLabel: chosen[i], title: assignment.title, maxScore: assignment.maxScore,
           opensAt: openIso, closesAt: closeIso, durationMin: Number(duration), status: "assigned",
+          history: counts ? [...history, last] : history,
         });
       });
       await batch.commit();
       setNewSets({});
       setNewImages({});
-      setMessage(`แจกข้อสอบให้ ${targets.length} คน (ชุด ${labels.join("/")})`);
+      setPicked(new Set());
       await load();
+      setMessage(`แจกข้อสอบให้ ${targets.length} คน (ชุด ${labels.join("/")})`);
     } catch (e) {
       setError("บันทึกไม่สำเร็จ: " + e.message);
     } finally {
@@ -202,9 +268,20 @@ export default function RetakeSetup() {
   }
 
   async function reset(code) {
-    if (!window.confirm(`ลบการสอบของรหัส ${code} เพื่อให้สอบใหม่?`)) return;
+    if (!window.confirm(`ลบการสอบรอบล่าสุดของรหัส ${code}? (รอบก่อนหน้ายังอยู่)`)) return;
+    const ref = doc(db, ...base, "retakeAttempts", `${assignmentId}_${code}`);
+    const history = [...(attempts[code].history || [])];
+    const prev = history.pop();
     const batch = writeBatch(db);
-    batch.delete(doc(db, ...base, "retakeAttempts", `${assignmentId}_${code}`));
+    if (prev) batch.set(ref, { ...prev, history });
+    else batch.delete(ref);
+    // ถ้าลบรอบที่ส่งแล้ว ให้คะแนนซ่อมกลับไปเป็นรอบที่ส่งก่อนหน้า
+    const older = [...(attempts[code].history || [])].reverse().find((h) => h.status === "submitted");
+    if (attempts[code].status === "submitted" && older) {
+      const q = await getDocs(query(collection(db, ...base, "scores"), where("assignmentId", "==", assignmentId)));
+      const sc = q.docs.find((d) => d.data().studentCode === code);
+      if (sc) batch.update(sc.ref, { retakeScore: older.retakeScore });
+    }
     await batch.commit();
     await load();
   }
@@ -225,7 +302,7 @@ export default function RetakeSetup() {
         <p style={{ fontSize: 13, color: theme.muted }}>
           {Object.keys(newSets).length
             ? "ชุดที่เลือก: " + Object.entries(newSets).map(([k, v]) => `${k} (${v.items.length} ข้อ)`).join(", ")
-            : oldLabels.length ? `ใช้ชุดที่นำเข้าไว้แล้ว: ${oldLabels.join(", ")} (เลือกไฟล์ใหม่เพื่อแทนที่)` : "ยังไม่ได้นำเข้า"}
+            : oldLabels.length ? `ใช้ชุดที่นำเข้าไว้แล้ว: ${oldLabels.join(", ")} (เลือกไฟล์ใหม่เพื่อเพิ่มชุด ชุดเดิมไม่ถูกลบ)` : "ยังไม่ได้นำเข้า"}
         </p>
       </div>
 
@@ -234,6 +311,14 @@ export default function RetakeSetup() {
         เปิด <input type="datetime-local" style={inputStyle} value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />{" "}
         ปิด <input type="datetime-local" style={inputStyle} value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />{" "}
         ทำได้ <input type="number" min="1" style={{ ...inputStyle, width: 70 }} value={duration} onChange={(e) => setDuration(e.target.value)} /> นาที
+      </div>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+        {hasExam && <button type="button" onClick={updateTimes} disabled={busy}>บันทึกเวลาใหม่</button>}
+        <button type="button" onClick={() => pick(absent)}>เลือกคนขาดสอบ</button>
+        <button type="button" onClick={() => pick(failed)}>เลือกคนไม่ผ่าน 70%</button>
+        <button type="button" onClick={() => pick((a) => absent(a) || failed(a))}>เลือกทั้งสองกลุ่ม</button>
+        <button type="button" onClick={() => setPicked(new Set())}>ล้างที่เลือก</button>
       </div>
 
       <div style={{ ...cardStyle, overflowX: "auto", padding: 0, marginBottom: 12 }}>
@@ -253,8 +338,8 @@ export default function RetakeSetup() {
                   <td style={cell}>{s.no}</td>
                   <td style={cell}>{s.prefix}{s.firstName} {s.lastName}</td>
                   <td style={cell}>{r?.score ?? "-"}{r?.retakeScore != null ? ` → ซ่อม ${r.retakeScore} → สุทธิ ${finalScore(r.score, r.retakeScore, assignment.maxScore)}` : ""}</td>
-                  <td style={cell}>{a ? `${STATUS[a.status] || a.status} (ชุด ${a.setLabel}${a.status === "submitted" ? `, ได้ ${a.retakeScore}` : ""})` : "-"}</td>
-                  <td style={cell}>{a && <button onClick={() => reset(s.id)}>รีเซ็ต</button>}</td>
+                  <td style={cell}>{a ? `${roundsText(a)} (ชุดล่าสุด ${a.setLabel})` : "-"}</td>
+                  <td style={cell}>{a && <button onClick={() => reset(s.id)}>ลบรอบล่าสุด</button>}</td>
                 </tr>
               );
             })}

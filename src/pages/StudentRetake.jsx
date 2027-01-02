@@ -73,10 +73,11 @@ export default function StudentRetake() {
   const [searchParams] = useSearchParams();
   const isReview = searchParams.get("review") === "1";
   const [review, setReview] = useState(null);
-  const storeKey = `retake_${claims?.classroomId}_${claims?.studentCode}_${examId}`;
+  const baseKey = `retake_${claims?.classroomId}_${claims?.studentCode}_${examId}`;
 
   const [phase, setPhase] = useState("intro"); // intro | exam | done | blocked
   const [paper, setPaper] = useState(null);
+  const storeKey = `${baseKey}_${paper?.round}`;
   const [answers, setAnswers] = useState({});
   const [deadline, setDeadline] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -108,7 +109,7 @@ export default function StudentRetake() {
         setDeadline(Date.parse(r.data.deadlineAt));
         setOffset(Date.parse(r.data.serverNow) - Date.now());
         try {
-          setAnswers(JSON.parse(localStorage.getItem(storeKey) || "{}"));
+          setAnswers(JSON.parse(localStorage.getItem(`${baseKey}_${r.data.round}`) || "{}"));
         } catch { /* ignore */ }
         setRemaining(Math.max(0, Math.floor((Date.parse(r.data.deadlineAt) - Date.parse(r.data.serverNow)) / 1000)));
         setPhase("exam");
