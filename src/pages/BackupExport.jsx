@@ -6,6 +6,7 @@ import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme";
 import { fmtDate, fmtDateTime } from "../dateUtils";
 import { roundHalf } from "../utils";
+import { sortAssignments } from "../sortUtils";
 
 const SUBS = ["itemAnalysis", "itemScores", "rubric"];
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -133,7 +134,7 @@ function buildWorkbook(data) {
   });
 
   data.subjects.forEach((subj) => {
-    const asg = [...subj.assignments].sort((a, b) => String(a.dueDate || "").localeCompare(String(b.dueDate || "")));
+    const asg = sortAssignments(subj.assignments);
     const hasRetake = {};
     data.scores.forEach((sc) => {
       if (sc.retakeScore !== null && sc.retakeScore !== undefined) hasRetake[sc.assignmentId] = true;
