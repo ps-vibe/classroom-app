@@ -22,6 +22,7 @@ import { fmtDate, fmtDateTime, todayLocal } from "../dateUtils";
 import { roundHalf, formatScore, finalScore } from "../utils";
 import { conductTotal } from "../conductUtils";
 import { sortAssignments } from "../sortUtils";
+import { combine, isPart, isFinal, midId } from "../midtermUtils";
 
 // ---------- โครงสร้างช่องตาม ปพ.5 (รวม 100 คะแนน) ----------
 const DOC_TOTAL = 20; // ช่องเอกสาร/ใบงานรวมกันในแต่ละส่วนเก็บคะแนน (ไม่รวมสอบย่อย)
@@ -127,6 +128,13 @@ export default function Pp5Summary() {
           sc[`${v.assignmentId}_${v.studentCode}`] = v;
         });
 
+        // คะแนนซ่อมกลางภาครวมไม่มี subjectId จึงอ่านแยก
+        const midSnap = await getDocs(query(col("scores"), where("assignmentId", "==", midId(subjectId))));
+        midSnap.docs.forEach((d) => {
+          const v = d.data();
+          sc[`${v.assignmentId}_${v.studentCode}`] = v;
+        });
+
         const warns = [];
         const cd = {};
         try {
@@ -225,7 +233,9 @@ export default function Pp5Summary() {
       }
       const sec = sectionOf(a);
       if (a.type === "midterm") eff[a.id] = "mid-1";
+      else if (isPart(a)) eff[a.id] = "mid-2";
       else if (a.type === "final") eff[a.id] = "final-1";
+      else if (isFinal(a)) eff[a.id] = "final-2";
       else if (a.type === "quiz") eff[a.id] = `${sec}-quiz`;
       else if (a.type === "project") eff[a.id] = null;
       else pool[sec].push(a);
@@ -250,6 +260,14 @@ export default function Pp5Summary() {
     }
   });
 
+  // รวมกลางภาคต่ำกว่าครึ่งแต่ซ่อมผ่าน: ทุกงานในชุดคิดเป็นครึ่งของคะแนนเต็ม รวมจึงได้ครึ่งพอดี
+  const raised = (code) => {
+    const mt = combine(assignments, (id) => scores[`${id}_${code}`]);
+    if (!mt || mt.total === null || mt.total >= mt.max / 2) return false;
+    const retake = scores[`${midId(subjectId)}_${code}`]?.retakeScore;
+    return finalScore(mt.total, retake, mt.max) === mt.max / 2;
+  };
+
   // ย่อส่วนงานในช่องเป็นคะแนนของช่อง แล้วปัดเป็นจำนวนเต็มหรือ .5
   const slotScore = (slot, code) => {
     const list = bySlot[slot.id] || [];
@@ -261,7 +279,10 @@ export default function Pp5Summary() {
       const sc = scores[`${a.id}_${code}`];
       const has = !!sc && sc.score !== null && sc.score !== undefined && sc.score !== "";
       if (has) {
-        earned += Number(finalScore(sc.score, sc.retakeScore, m)) || 0;
+        const net = isPart(a)
+          ? (raised(code) ? m / 2 : sc.score)
+          : finalScore(sc.score, sc.retakeScore, m);
+        earned += Number(net) || 0;
         max += m;
       } else if (countMissing && a.dueDate && a.dueDate < today) {
         max += m;
@@ -728,7 +749,7 @@ export default function Pp5Summary() {
         <p style={{ margin: "0 0 12px", color: theme.muted, fontSize: 13 }}>
           ระบบจัดให้อัตโนมัติ: งานเก็บคะแนนที่กำหนดส่งก่อนวันสอบกลางภาคนับเป็นก่อนกลางภาค ที่เหลือเป็นหลังกลางภาค
           กระจายเข้าช่องเอกสาร/ใบงานตามลำดับวันส่ง ควิซเข้าช่องสอบย่อย สอบกลางภาค/ปลายภาคเข้าช่องปรนัย
-          ส่วนโปรเจกต์ไม่จัดให้เอง ต้องเลือกช่องเองด้านล่าง
+          งานอื่นที่ติ๊กนับเป็นกลางภาค/ปลายภาคเข้าช่องอัตนัย ส่วนโปรเจกต์นอกชุดไม่จัดให้เอง ต้องเลือกช่องเองด้านล่าง
         </p>
         <label style={{ fontSize: 14, cursor: "pointer", display: "block", marginBottom: 12 }}>
           <input
@@ -759,7 +780,7 @@ export default function Pp5Summary() {
                 {sortAssignments(assignments).map((a) => {
                 const ov = overrides[a.id];
                 const ovValid = ov === "none" || (ov && SLOT_BY_ID[ov]);
-                const isExamLike = a.type === "midterm" || a.type === "final";
+                const isExamLike = isPart(a) || isFinal(a);
                 return (
                   <tr key={a.id} style={eff[a.id] === null ? { background: "#FFFBEB" } : undefined}>
                     <td style={{ ...cell, textAlign: "left" }}>{a.title}</td>

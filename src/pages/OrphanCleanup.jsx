@@ -79,6 +79,8 @@ export default function OrphanCleanup() {
           const a = await getDocs(collection(db, "classrooms", c.id, "subjects", s.id, "assignments"));
           asgBySubject[c.id][s.id] = new Set(a.docs.map((d) => d.id));
           a.docs.forEach((d) => asgAll[c.id].add(d.id));
+          // สอบซ่อมกลางภาครวมเก็บในรหัส mid_รหัสวิชา ไม่ใช่ข้อมูลกำพร้า
+          asgAll[c.id].add(`mid_${s.id}`);
         }
       }
 
