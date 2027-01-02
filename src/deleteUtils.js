@@ -105,7 +105,9 @@ export async function deleteSubjectCascade(classroomId, subjectId) {
   const aSnap = await getDocs(
     collection(db, "classrooms", classroomId, "subjects", subjectId, "assignments")
   );
-  await deleteRetakeData(classroomId, aSnap.docs.map((a) => a.id));
+  const midExamId = `mid_${subjectId}`;
+  await deleteRetakeData(classroomId, [...aSnap.docs.map((a) => a.id), midExamId]);
+  await deleteWhere(collection(db, "classrooms", classroomId, "scores"), "assignmentId", midExamId);
   for (const a of aSnap.docs) {
     await deleteAssignmentChildren(classroomId, subjectId, a.id);
   }
