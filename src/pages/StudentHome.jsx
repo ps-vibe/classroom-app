@@ -309,7 +309,14 @@ export default function StudentHome() {
                   เปิดสอบ {fmt(r.opensAt)} ถึง {fmt(r.closesAt)} | ทำได้ {r.durationMin} นาที
                 </div>
                 {r.status === "submitted" ? (
-                  <b style={{ color: COLORS.fullText }}>ส่งแล้ว ได้คะแนนซ่อม {formatScore(r.retakeScore)} / {r.maxScore}</b>
+                  <>
+                    <b style={{ display: "block", color: COLORS.fullText, marginBottom: 10 }}>ส่งแล้ว ได้คะแนนซ่อม {formatScore(r.retakeScore)} / {r.maxScore}</b>
+                    {nowMs > Date.parse(r.closesAt) ? (
+                      <Link to={`/student/retake/${r.examId}?review=1`} style={retakeBtn}>ดูข้อที่ทำผิด</Link>
+                    ) : (
+                      <span style={{ color: COLORS.muted, fontSize: 13 }}>ดูข้อที่ทำผิดได้หลังปิดสอบ</span>
+                    )}
+                  </>
                 ) : nowMs < Date.parse(r.opensAt) ? (
                   <span style={{ color: COLORS.muted }}>ยังไม่ถึงเวลาเปิดสอบ</span>
                 ) : (

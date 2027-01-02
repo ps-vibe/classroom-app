@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getAuth } from "firebase/auth";
 import { useAuth } from "../AuthContext";
 import RetakeMath from "../RetakeMath";
@@ -70,6 +70,9 @@ const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(
 export default function StudentRetake() {
   const { examId } = useParams();
   const { claims } = useAuth();
+  const [searchParams] = useSearchParams();
+  const isReview = searchParams.get("review") === "1";
+  const [review, setReview] = useState(null);
   const storeKey = `retake_${claims?.classroomId}_${claims?.studentCode}_${examId}`;
 
   const [phase, setPhase] = useState("intro"); // intro | exam | done | blocked
@@ -168,6 +171,13 @@ export default function StudentRetake() {
     return () => clearInterval(t);
   }, [phase, deadline, offset]);
 
+  useEffect(() => {
+    if (!isReview) return;
+    callApi("/api/retakeStart", { examId, review: true })
+      .then((r) => (r.ok ? setReview(r.data) : setErr(r.data.message || "โหลดผลสอบไม่สำเร็จ")))
+      .catch(() => setErr("เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตหรือเข้าสู่ระบบใหม่"));
+  }, [isReview, examId]);
+
   const wrap = (children) => (
     <div style={{ background: C.bg, minHeight: "100vh", fontFamily: "sans-serif" }}>
       <div style={{ maxWidth: 560, margin: "0 auto", padding: "20px 16px 80px" }}>{children}</div>
@@ -175,6 +185,51 @@ export default function StudentRetake() {
   );
   const card = { background: C.card, borderRadius: 20, padding: "18px 16px", marginBottom: 14, boxShadow: "0 2px 10px rgba(0,0,0,0.04)" };
   const btn = { padding: "12px 24px", borderRadius: 999, border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer", background: C.accent, color: "#fff" };
+
+  if (isReview) {
+    const wrong = review?.items.filter((it) => !it.ok) || [];
+    const show = (it, label) => {
+      if (!label) return "ไม่ได้ตอบ";
+      if (it.type !== "mcq") return label;
+      const c = it.choices.find((x) => x.label === label);
+      return (
+        <>
+          {label}. <RetakeMath text={c?.text || ""} />
+          <Img im={c?.image} classroomId={claims?.classroomId} />
+        </>
+      );
+    };
+    return wrap(
+      <>
+        <Link to="/student" style={{ color: C.accent }}>&larr; กลับหน้าหลัก</Link>
+        <div style={{ ...card, marginTop: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 18 }}>ข้อที่ทำผิด{review ? `: ${review.title}` : ""}</h2>
+          {!review && !err && <p style={{ color: C.muted }}>กำลังโหลด...</p>}
+          {err && <p style={{ color: C.danger }}>{err}</p>}
+          {review && (
+            <p style={{ color: C.muted, marginBottom: 0 }}>
+              {wrong.length ? `ผิด ${wrong.length} จาก ${review.items.length} ข้อ` : "ตอบถูกทุกข้อ เก่งมาก 🎉"}
+            </p>
+          )}
+        </div>
+        {wrong.map((it) => (
+          <div key={it.no} style={card}>
+            <div style={{ fontWeight: 700, marginBottom: 6 }}>ข้อ {it.no}</div>
+            <div><RetakeMath text={it.stem} /></div>
+            {(it.images || []).map((im, k) => <Img key={k} im={im} classroomId={claims?.classroomId} />)}
+            <div style={{ marginTop: 10, padding: 10, borderRadius: 10, background: "#FBE3D0" }}>
+              <b style={{ color: C.warn }}>คำตอบของฉัน:</b> {show(it, it.given)}
+            </div>
+            {review.showKey && (
+              <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: "#DCEEE0" }}>
+                <b style={{ color: "#2F7D4F" }}>เฉลย:</b> {show(it, it.key)}
+              </div>
+            )}
+          </div>
+        ))}
+      </>
+    );
+  }
 
   if (phase === "intro") {
     return wrap(

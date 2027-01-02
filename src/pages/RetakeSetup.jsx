@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { collection, doc, getDoc, getDocs, setDoc, orderBy, query, where, writeBatch, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, setDoc, orderBy, query, where, writeBatch, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnTeal, inputStyle } from "../theme";
@@ -41,6 +41,8 @@ export default function RetakeSetup() {
   const [opensAt, setOpensAt] = useState("");
   const [closesAt, setClosesAt] = useState("");
   const [duration, setDuration] = useState(60);
+  const [showKey, setShowKey] = useState(false);
+  const [hasExam, setHasExam] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +74,8 @@ export default function RetakeSetup() {
         return r && r.score != null && r.score < asg.maxScore / 2 && r.retakeScore == null && !atMap[st.id];
       }).map((st) => st.id)));
       if (ex.exists()) {
+        setHasExam(true);
+        setShowKey(ex.data().showKey === true);
         setOpensAt(toLocal(ex.data().opensAt));
         setClosesAt(toLocal(ex.data().closesAt));
         setDuration(ex.data().durationMin || 60);
@@ -128,6 +132,20 @@ export default function RetakeSetup() {
   const labels = Object.keys(newSets).length ? Object.keys(newSets).sort() : oldLabels;
   const locked = (code) => ["started", "submitted"].includes(attempts[code]?.status);
 
+  // บันทึกทันทีถ้าเคยแจกข้อสอบแล้ว ถ้ายังไม่เคย จะบันทึกพร้อมตอนแจก
+  async function toggleKey(checked) {
+    setShowKey(checked);
+    if (!hasExam) return;
+    setError("");
+    try {
+      await updateDoc(doc(db, ...base, "retakeExams", assignmentId), { showKey: checked });
+      setMessage(checked ? "เปิดให้ดูเฉลยแล้ว" : "ปิดเฉลยแล้ว");
+    } catch (e) {
+      setShowKey(!checked);
+      setError("บันทึกไม่สำเร็จ: " + e.message);
+    }
+  }
+
   async function save() {
     setError(""); setMessage("");
     const replacing = Object.keys(newSets).length > 0;
@@ -162,7 +180,7 @@ export default function RetakeSetup() {
       }
       batch.set(doc(db, ...base, "retakeExams", assignmentId), {
         assignmentId, subjectId, title: assignment.title, maxScore: assignment.maxScore,
-        opensAt: openIso, closesAt: closeIso, durationMin: Number(duration), labels, updatedAt: serverTimestamp(),
+        opensAt: openIso, closesAt: closeIso, durationMin: Number(duration), labels, showKey, updatedAt: serverTimestamp(),
       });
       targets.forEach((s, i) => {
         batch.set(doc(db, ...base, "retakeAttempts", `${assignmentId}_${s.id}`), {
@@ -243,6 +261,11 @@ export default function RetakeSetup() {
           </tbody>
         </table>
       </div>
+
+      <label style={{ display: "block", marginBottom: 12, fontSize: 14 }}>
+        <input type="checkbox" checked={showKey} onChange={(e) => toggleKey(e.target.checked)} />{" "}
+        ให้นักเรียนเห็นเฉลยของข้อที่ผิด (หลังปิดสอบ)
+      </label>
 
       <button style={btnTeal} onClick={save} disabled={busy}>{busy ? "กำลังบันทึก..." : `แจกข้อสอบให้ ${[...picked].filter((c) => !locked(c)).length} คน`}</button>
       {error && <span style={{ color: theme.danger, marginLeft: 12 }}>{error}</span>}
