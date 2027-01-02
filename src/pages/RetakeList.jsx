@@ -7,6 +7,7 @@ import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES, typeLabel } from "../constants";
 import { theme, cardStyle, btnSecondary, inputStyle } from "../theme";
 import { roundsText } from "../retakeUtils";
+import { addMidterm, isPart, isFinal } from "../midtermUtils";
 import { finalScore, formatScore, RETAKE_PASS } from "../utils";
 
 const isExamType = (t) => !!ASSIGNMENT_TYPES.find((x) => x.value === t)?.isExam;
@@ -59,7 +60,7 @@ export default function RetakeList() {
           const aSnap = await getDocs(col("subjects", s.id, "assignments"));
           aSnap.docs.forEach((d) => {
             const a = d.data();
-            if (isExamType(a.type)) exams.push({ id: d.id, subject: s, ...a });
+            if ((isExamType(a.type) && !isFinal(a)) || isPart(a)) exams.push({ id: d.id, subject: s, ...a });
           });
         }
         const scores = {};
@@ -67,6 +68,7 @@ export default function RetakeList() {
           const v = d.data();
           scores[`${v.assignmentId}_${v.studentCode}`] = v;
         });
+        addMidterm(subs, exams, scores, stSnap.docs.map((d) => d.id));
         const attempts = {};
         atSnap.docs.forEach((d) => {
           const v = d.data();
@@ -204,7 +206,7 @@ export default function RetakeList() {
                     </td>
                     <td style={cell}>
                       <Link to={`${path}/retake`} style={link}>แจกข้อสอบ</Link>
-                      <Link to={`${path}/scores`} style={link}>กรอกคะแนน</Link>
+                      {!r.assignmentId.startsWith("mid_") && <Link to={`${path}/scores`} style={link}>กรอกคะแนน</Link>}
                     </td>
                   </tr>
                 );

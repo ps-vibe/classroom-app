@@ -20,6 +20,8 @@ import { exportSubjectScores } from "../exportUtils";
 import { fmtDate } from "../dateUtils";
 import { sortAssignments } from "../sortUtils";
 import PageHeader from "../PageHeader";
+import MidtermPanel from "../MidtermPanel";
+import { midId } from "../midtermUtils";
 
 const emptyForm = { title: "", type: "worksheet", maxScore: "", dueDate: "" };
 
@@ -50,9 +52,9 @@ export default function SubjectDetail() {
       const scoreByKey = {};
       scoreSnap.docs.forEach((d) => {
         const v = d.data();
-        if (v.subjectId === subjectId) scoreByKey[`${v.assignmentId}_${v.studentCode}`] = v;
+        if (v.subjectId === subjectId || v.assignmentId === midId(subjectId)) scoreByKey[`${v.assignmentId}_${v.studentCode}`] = v;
       });
-      exportSubjectScores(subject?.name || "วิชา", students, assignments, scoreByKey);
+      exportSubjectScores(subject?.name || "วิชา", students, assignments, scoreByKey, midId(subjectId));
     } catch {
       alert("ส่งออกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
     } finally {
@@ -211,6 +213,10 @@ export default function SubjectDetail() {
         </div>
       </details>
 
+      <MidtermPanel key={subjectId} assignments={assignments} colRef={colRef} retakeUrl={`${subjectBase}/assignment/${midId(subjectId)}/retake`} />
+
+      <MidtermPanel term="final" key={`${subjectId}-final`} assignments={assignments} colRef={colRef} />
+
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
         <h3 style={{ margin: 0, fontSize: 17 }}>ใบงานและการสอบ</h3>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -273,12 +279,14 @@ export default function SubjectDetail() {
                     {typeLabel(a.type)}
                   </span>
                   <span>เต็ม {a.maxScore} คะแนน</span>
+                  {(a.type === "final" || a.inFinal) && <b style={{ color: "#1D4ED8" }}>นับเป็นปลายภาค</b>}
+                  {(a.type === "midterm" || a.inMidterm) && <b style={{ color: "#92400E" }}>นับเป็นกลางภาค</b>}
                   <span>ส่ง {a.dueDate ? fmtDate(a.dueDate) : "-"}</span>
                 </div>
 
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   <Link to={`${assignmentBase(a)}/scores`} style={mainChip}>กรอกคะแนน</Link>
-                  {links.map(([label, path]) => (
+                  {links.filter(([, path]) => !(path === "retake" && (a.type === "final" || a.inFinal))).map(([label, path]) => (
                     <Link key={path} to={`${assignmentBase(a)}/${path}`} style={chip}>{label}</Link>
                   ))}
                 </div>

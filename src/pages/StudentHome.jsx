@@ -16,6 +16,7 @@ import { LEVEL_LABEL } from "../rubricUtils";
 import { fmtDate, todayLocal } from "../dateUtils";
 import { formatScore, finalScore } from "../utils";
 import { roundsText } from "../retakeUtils";
+import { combine, midId, isPart, isFinal } from "../midtermUtils";
 import Pp5Card from "../Pp5Card";
 import { sortAssignments } from "../sortUtils";
 
@@ -36,6 +37,7 @@ const COLORS = {
 
 // ใบงานสอบที่ได้คะแนนต่ำกว่าครึ่ง จะแสดงบรรทัดสอบซ่อมใต้คะแนน
 const needsRetake = (a) =>
+  !isPart(a) && !isFinal(a) &&
   !!ASSIGNMENT_TYPES.find((t) => t.value === a.type)?.isExam &&
   a.score?.score != null &&
   Number(a.score.score) < Number(a.maxScore) / 2;
@@ -130,6 +132,8 @@ export default function StudentHome() {
             })
           );
           grouped[subj.id] = list;
+          subj.midterm = combine(list, (id) => scoreByAssignment[id]);
+          if (subj.midterm) subj.midterm.retake = scoreByAssignment[midId(subj.id)]?.retakeScore;
         }
         setAssignmentsBySubject(grouped);
 
@@ -345,6 +349,16 @@ export default function StudentHome() {
                   {subj.name}
                 </div>
                 <Pp5Card data={pp5[subj.id]} />
+                {subj.midterm?.total != null && (
+                  <div style={{ padding: "10px 12px", marginBottom: 6, borderRadius: 12, background: COLORS.bg, fontSize: 14 }}>
+                    <b>รวมสอบกลางภาค {formatScore(finalScore(subj.midterm.total, subj.midterm.retake, subj.midterm.max))} / {subj.midterm.max}</b>
+                    {subj.midterm.total < subj.midterm.max / 2 && (
+                      <div style={{ color: COLORS.partialText, fontSize: 13 }}>
+                        คะแนนเดิม {formatScore(subj.midterm.total)}, สอบซ่อม {subj.midterm.retake != null ? formatScore(subj.midterm.retake) : "ยังไม่มีคะแนน"}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {(assignmentsBySubject[subj.id] || []).length === 0 ? (
                   <p style={{ color: COLORS.muted, margin: 0 }}>ยังไม่มีใบงาน</p>
                 ) : (
@@ -391,7 +405,7 @@ export default function StudentHome() {
                       </div>
 
                       <div style={{ textAlign: "right" }}>
-                        <ScoreBadge score={finalScore(a.score?.score, a.score?.retakeScore, a.maxScore)} maxScore={a.maxScore} />
+                        <ScoreBadge score={finalScore(a.score?.score, isPart(a) ? null : a.score?.retakeScore, a.maxScore)} maxScore={a.maxScore} />
                         {needsRetake(a) && (
                           <div style={{ marginTop: 4, fontSize: 13, fontWeight: 700, color: COLORS.partialText }}>
                             {a.score.retakeScore != null ? (

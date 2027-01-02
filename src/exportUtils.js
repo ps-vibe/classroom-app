@@ -1,5 +1,6 @@
 import { roundHalf, finalScore } from "./utils";
 import * as XLSX from "xlsx";
+import { combine, isPart, isFinal } from "./midtermUtils";
 
 function downloadSheet(rows, sheetName, fileName, scoreFormat = false) {
   const ws = XLSX.utils.json_to_sheet(rows);
@@ -16,7 +17,7 @@ function downloadSheet(rows, sheetName, fileName, scoreFormat = false) {
 }
 
 // ส่งออกคะแนนทุกใบงานของวิชา 1 วิชา เป็นตารางเดียว (แถว = นักเรียน, คอลัมน์ = ใบงาน)
-export function exportSubjectScores(subjectName, students, assignments, scoreByKey) {
+export function exportSubjectScores(subjectName, students, assignments, scoreByKey, midKey) {
   const rows = students.map((s) => {
     const row = {
       เลขที่: s.no,
@@ -26,8 +27,20 @@ export function exportSubjectScores(subjectName, students, assignments, scoreByK
     assignments.forEach((a) => {
       const key = `${a.id}_${s.id}`;
       const sc = scoreByKey[key];
-      row[`${a.title} (เต็ม ${a.maxScore})`] = roundHalf(finalScore(sc?.score, sc?.retakeScore, a.maxScore)) ?? "";
+      row[`${a.title} (เต็ม ${a.maxScore})`] = roundHalf(finalScore(sc?.score, isPart(a) ? null : sc?.retakeScore, a.maxScore)) ?? "";
     });
+    const mt = combine(assignments, (id) => scoreByKey[`${id}_${s.id}`]);
+    if (mt) {
+      const net = finalScore(mt.total, scoreByKey[`${midKey}_${s.id}`]?.retakeScore, mt.max);
+      row[`รวมกลางภาคสุทธิ (เต็ม ${mt.max})`] = roundHalf(net) ?? "";
+    }
+    const finals = assignments.filter(isFinal);
+    if (finals.length) {
+      const values = finals.map((a) => scoreByKey[`${a.id}_${s.id}`]?.score);
+      const done = values.every((v) => v !== null && v !== undefined && v !== "");
+      const full = finals.reduce((sum, a) => sum + (Number(a.maxScore) || 0), 0);
+      row[`รวมปลายภาค (เต็ม ${full})`] = done ? roundHalf(values.reduce((sum, v) => sum + Number(v), 0)) : "";
+    }
     return row;
   });
   downloadSheet(rows, subjectName.slice(0, 31), `คะแนน_${subjectName}.xlsx`, true);

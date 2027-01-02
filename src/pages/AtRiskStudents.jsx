@@ -7,6 +7,7 @@ import PageHeader from "../PageHeader";
 import { ASSIGNMENT_TYPES } from "../constants";
 import { theme, cardStyle, btnSecondary, inputStyle } from "../theme";
 import { fmtDate } from "../dateUtils";
+import { combine, midId, isPart, isFinal } from "../midtermUtils";
 import { finalScore } from "../utils";
 
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -140,7 +141,7 @@ export default function AtRiskStudents() {
 
           if (a.dueDate && a.dueDate < today) {
             if (has) {
-              sumScore += Number(finalScore(sc.score, sc.retakeScore, max));
+              sumScore += Number(finalScore(sc.score, isPart(a) ? null : sc.retakeScore, max));
               sumMax += max;
             } else if (!turnedIn) {
               missingList.push({ subject: subj.name, title: a.title, viaGc: !!sb });
@@ -154,10 +155,16 @@ export default function AtRiskStudents() {
           if (sb && typeof sb.daysLate === "number" && sb.daysLate > 0) {
             lateList.push({ subject: subj.name, title: a.title, days: sb.daysLate });
           }
-          if (isExamType(a.type) && has && Number(sc.score) < max / 2 && (sc.retakeScore === null || sc.retakeScore === undefined)) {
+          if (isExamType(a.type) && !isPart(a) && !isFinal(a) && has && Number(sc.score) < max / 2 && (sc.retakeScore === null || sc.retakeScore === undefined)) {
             retakeList.push({ subject: subj.name, title: `${a.title} (${sc.score}/${max})` });
           }
         });
+        const mt = combine(subj.assignments, (id) => scoreMap[`${id}_${st.id}`]);
+        if (mt && mt.total !== null && mt.total < mt.max / 2) {
+          const re = scoreMap[`${midId(subj.id)}_${st.id}`]?.retakeScore;
+          if (re === null || re === undefined) retakeList.push({ subject: subj.name, title: `สอบกลางภาค (${mt.total}/${mt.max})` });
+          if (mt.parts.every((p) => p.dueDate && p.dueDate < today)) sumScore += finalScore(mt.total, re, mt.max) - mt.total;
+        }
         if (sumMax > 0) {
           const pct = (sumScore / sumMax) * 100;
           if (pct < th.score) scoreLow.push({ subject: subj.name, pct: round1(pct) });

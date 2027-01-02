@@ -7,6 +7,7 @@ import { theme, cardStyle, btnPrimary, btnSecondary, inputStyle } from "../theme
 import { fmtDate } from "../dateUtils";
 import { sortAssignments } from "../sortUtils";
 import PageHeader from "../PageHeader";
+import { isPart, midId } from "../midtermUtils";
 
 export default function CopyAssignments() {
   const { classroomId, subjectId } = useParams();
@@ -102,6 +103,8 @@ export default function CopyAssignments() {
             maxScore: v.maxScore,
             dueDate: v.dueDate || "",
             order: v.order,
+            inMidterm: v.inMidterm === true,
+            inFinal: v.inFinal === true,
             rubric: rubric.length > 0 ? rubric : null,
             itemCfg,
             retakeSets: rp.exists() ? rp.data().sets : null,
@@ -183,6 +186,8 @@ export default function CopyAssignments() {
           maxScore: a.maxScore,
           dueDate: newDue || a.dueDate || "",
           createdAt: serverTimestamp(),
+          ...(a.inMidterm ? { inMidterm: true } : {}),
+          ...(a.inFinal ? { inFinal: true } : {}),
           ...(useOrder ? { order: nextOrder } : {}),
         });
         if (a.rubric) {
@@ -207,6 +212,17 @@ export default function CopyAssignments() {
           next.delete(a.id);
           return next;
         });
+      }
+      // ชุดสอบซ่อมกลางภาครวมเก็บระดับวิชา คัดลอกเมื่อวิชาปลายทางยังไม่มี
+      const src = sources.find((s) => s.key === sourceKey);
+      if (src && chosen.some(isPart)) {
+        const from = await getDoc(doc(db, "classrooms", src.classroomId, "retakePapers", midId(src.subjectId)));
+        const toRef = doc(db, "classrooms", classroomId, "retakePapers", midId(subjectId));
+        if (from.exists() && !(await getDoc(toRef)).exists()) {
+          const sets = from.data().sets;
+          await copyImages({ title: "สอบกลางภาค", retakeSets: sets, sourceClassroomId: src.classroomId });
+          await setDoc(toRef, { assignmentId: midId(subjectId), sets, updatedAt: serverTimestamp() });
+        }
       }
       const withRetake = chosen.filter((a) => a.retakeSets).length;
       setMsg(`คัดลอกแล้ว ${done} ใบ (มีชุดข้อสอบซ่อม ${withRetake} ใบ)`);

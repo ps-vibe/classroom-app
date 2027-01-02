@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { collection, doc, getDoc, getDocs, setDoc, orderBy, query, where, writeBatch, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import PageHeader from "../PageHeader";
 import { theme, cardStyle, btnTeal, inputStyle } from "../theme";
 import { passed, failed, absent, taking, roundsText } from "../retakeUtils";
+import { isPart, midId, loadMidterm, midtermScores } from "../midtermUtils";
 import { finalScore } from "../utils";
 
 const NUM = /^-?\d+(\.\d{1,2})?$/;
@@ -50,6 +51,8 @@ export default function RetakeSetup() {
   const [message, setMessage] = useState("");
 
   const base = ["classrooms", classroomId];
+  const navigate = useNavigate();
+  const isMid = assignmentId === midId(subjectId);
 
   async function load() {
     try {
@@ -61,12 +64,17 @@ export default function RetakeSetup() {
         getDoc(doc(db, ...base, "retakeExams", assignmentId)),
         getDoc(doc(db, ...base, "retakePapers", assignmentId)),
       ]);
-      if (!a.exists()) return;
-      const asg = a.data();
+      const asg = isMid ? await loadMidterm(classroomId, subjectId) : a.data();
+      if (!asg) return;
+      if (!isMid && isPart(asg)) {
+        return navigate(`/teacher/classroom/${classroomId}/subject/${subjectId}/assignment/${midId(subjectId)}/retake`, { replace: true });
+      }
       setAssignment(asg);
       const list = s.docs.map((d) => ({ id: d.id, ...d.data() }));
       setStudents(list);
-      const scMap = Object.fromEntries(sc.docs.map((d) => [d.data().studentCode, d.data()]));
+      const scMap = isMid
+        ? await midtermScores(classroomId, subjectId, asg.parts)
+        : Object.fromEntries(sc.docs.map((d) => [d.data().studentCode, d.data()]));
       setScores(scMap);
       const atMap = Object.fromEntries(at.docs.map((d) => [d.data().studentCode, d.data()]));
       setAttempts(atMap);
@@ -243,6 +251,10 @@ export default function RetakeSetup() {
         assignmentId, subjectId, title: assignment.title, maxScore: assignment.maxScore,
         opensAt: openIso, closesAt: closeIso, durationMin: Number(duration), labels, showKey, updatedAt: serverTimestamp(),
       });
+      // กลางภาครวม: สร้างช่องเก็บคะแนนซ่อมให้ก่อน ระบบส่งข้อสอบจึงบันทึกได้
+      if (isMid) {
+        targets.forEach((s) => batch.set(doc(db, ...base, "scores", `${assignmentId}_${s.id}`), { assignmentId, studentCode: s.id }, { merge: true }));
+      }
       targets.forEach((s, i) => {
         const { history = [], ...last } = now[s.id] || {};
         // แจกซ้ำก่อนถึงเวลาปิด และยังไม่ได้เริ่มสอบ ไม่นับเป็นรอบใหม่
